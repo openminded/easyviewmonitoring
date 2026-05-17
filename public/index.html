@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NOC Monitoring - CCTV</title>
+    <style>
+        :root {
+            --bg-color: #0a0b0d;
+            --card-bg: #161b22;
+            --accent-color: #58a6ff;
+            --text-color: #c9d1d9;
+            --status-online: #238636;
+            --status-offline: #f85149;
+            --status-checking: #d29922;
+            --error-color: #f85149;
+            --success-color: #238636;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0b0d 0%, #161b22 50%, #0d1117 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 15px;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .login-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .login-container {
+            background: rgba(22, 27, 34, 0.97);
+            border: 1px solid #30363d;
+            border-radius: 20px;
+            padding: 35px 25px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(88, 166, 255, 0.1);
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .login-logo {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--accent-color), #1f6feb);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 26px;
+            margin: 0 auto 18px;
+            box-shadow: 0 10px 30px rgba(88, 166, 255, 0.35);
+        }
+
+        .login-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0 0 8px 0;
+            letter-spacing: 1.5px;
+        }
+
+        .login-subtitle {
+            font-size: 13px;
+            color: #8b949e;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #8b949e;
+            margin-bottom: 10px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .code-input {
+            width: 100%;
+            padding: 16px 50px 16px 16px;
+            background: #0d1117;
+            border: 2px solid #30363d;
+            border-radius: 12px;
+            color: var(--text-color);
+            font-size: 24px;
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            letter-spacing: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+            outline: none;
+            text-transform: lowercase;
+        }
+
+        .code-input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(88, 166, 255, 0.15), 0 0 20px rgba(88, 166, 255, 0.1);
+        }
+
+        .code-input.error {
+            border-color: var(--error-color);
+            animation: shake 0.4s ease;
+        }
+
+        .code-input.success {
+            border-color: var(--success-color);
+            box-shadow: 0 0 0 4px rgba(35, 134, 54, 0.15);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-12px); }
+            40%, 80% { transform: translateX(12px); }
+        }
+
+        .toggle-visibility {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #8b949e;
+            cursor: pointer;
+            padding: 8px;
+            font-size: 20px;
+            transition: all 0.2s;
+            border-radius: 8px;
+        }
+
+        .toggle-visibility:hover, .toggle-visibility:active {
+            color: var(--accent-color);
+            background: rgba(88, 166, 255, 0.1);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent-color), #1f6feb);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 8px;
+            box-shadow: 0 4px 15px rgba(88, 166, 255, 0.3);
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(88, 166, 255, 0.45);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-size: 12px;
+            text-align: center;
+            margin-top: 14px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px;
+            background: rgba(248, 81, 73, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(248, 81, 73, 0.2);
+        }
+
+        .error-message.show {
+            display: flex;
+        }
+
+        .success-message {
+            color: var(--success-color);
+            font-size: 13px;
+            text-align: center;
+            margin-top: 14px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px;
+            background: rgba(35, 134, 54, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(35, 134, 54, 0.2);
+            font-weight: 600;
+        }
+
+        .success-message.show {
+            display: flex;
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            border-bottom: 1px solid #30363d;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            background: var(--bg-color);
+            z-index: 100;
+        }
+
+        @media (min-width: 768px) {
+            header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                padding: 15px 20px;
+            }
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-placeholder {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            background: var(--accent-color);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 14px;
+        }
+
+        .brand-text h1 { 
+            margin: 0; 
+            font-size: 16px; 
+            letter-spacing: 1px; 
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+        
+        @media (min-width: 768px) {
+            .brand-text h1 { font-size: 18px; }
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            color: #8b949e;
+            margin: 2px 0 0 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .header-actions {
+                width: auto;
+                justify-content: flex-end;
+            }
+        }
+
+        .timestamp { 
+            font-family: monospace; 
+            font-size: 12px;
+            color: #8b949e;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid #30363d;
+            color: #8b949e;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: none;
+        }
+
+        .logout-btn:hover, .logout-btn:active {
+            border-color: var(--error-color);
+            color: var(--error-color);
+            background: rgba(248, 81, 73, 0.1);
+        }
+
+        .language-toggle {
+            position: relative;
+            display: inline-block;
+        }
+
+        .lang-dropdown-btn {
+            background: rgba(48, 54, 61, 0.5);
+            border: 1px solid #30363d;
+            color: var(--text-color);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .lang-dropdown-btn:hover {
+            background: rgba(48, 54, 61, 0.8);
+            border-color: var(--accent-color);
+        }
+
+        .lang-dropdown-btn::after {
+            content: '▼';
+            font-size: 8px;
+            margin-left: 4px;
+        }
+
+        .lang-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            background: var(--card-bg);
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            min-width: 160px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.25s ease;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .language-toggle.active .lang-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .lang-option {
+            display: block;
+            width: 100%;
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            text-align: left;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lang-option:hover {
+            background: rgba(88, 166, 255, 0.1);
+            color: var(--accent-color);
+        }
+
+        .lang-option.selected {
+            background: rgba(88, 166, 255, 0.15);
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        .lang-flag {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .lang-name {
+            flex: 1;
+        }
+
+        .lang-code {
+            font-size: 10px;
+            color: #8b949e;
+            text-transform: uppercase;
+        }
+
+        .status-bar {
+            padding: 12px;
+            background: rgba(22, 27, 34, 0.95);
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 12px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot-small {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-dot-small.online {
+            background-color: var(--status-online);
+            box-shadow: 0 0 8px var(--status-online);
+        }
+
+        .status-dot-small.offline {
+            background-color: var(--status-offline);
+            box-shadow: 0 0 8px var(--status-offline);
+        }
+
+        .camera-count {
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .refresh-btn {
+            background: rgba(48, 54, 61, 0.8);
+            border: 1px solid #30363d;
+            color: var(--text-color);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(88, 166, 255, 0.15);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .refresh-btn:active {
+            transform: scale(0.95);
+        }
+
+        .refresh-btn.loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            padding: 12px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 600px) {
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 900px) {
+            .grid-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .grid-container {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .cam-card {
+            background-color: var(--card-bg);
+            border: 1px solid #30363d;
+            border-radius: 14px;
+            overflow: hidden;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.3s;
+            position: relative;
+        }
+
+        .cam-card.online {
+            display: block;
+        }
+
+        .cam-card.offline {
+            display: none;
+        }
+
+        .cam-card.offline.visible {
+            display: block;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .cam-card.checking {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .cam-card:hover:not(.offline):not(.checking) {
+            border-color: var(--accent-color);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .cam-header {
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .cam-title {
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.online {
+            background-color: var(--status-online);
+            box-shadow: 0 0 8px var(--status-online);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.offline {
+            background-color: var(--status-offline);
+            box-shadow: 0 0 8px var(--status-offline);
+        }
+
+        .status-dot.checking {
+            background-color: var(--status-checking);
+            box-shadow: 0 0 8px var(--status-checking);
+            animation: pulse 1s infinite;
+        }
+
+        .status-dot.paused {
+            background-color: #d29922;
+            box-shadow: 0 0 8px #d29922;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .live-badge {
+            font-size: 10px;
+            opacity: 0.7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .live-badge.online {
+            background: rgba(35, 134, 54, 0.2);
+            color: var(--status-online);
+        }
+
+        .live-badge.paused {
+            background: rgba(210, 153, 34, 0.2);
+            color: #d29922;
+        }
+
+        .live-badge.offline {
+            background: rgba(248, 81, 73, 0.2);
+            color: var(--status-offline);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .video-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0d1117, #161b22);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            color: #30363d;
+            z-index: 5;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-placeholder.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .placeholder-icon {
+            font-size: 36px;
+            opacity: 0.6;
+        }
+
+        .placeholder-text {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .play-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--accent-color), #1f6feb);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            box-shadow: 0 8px 25px rgba(88, 166, 255, 0.4);
+            transition: all 0.3s ease;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .video-container:hover .play-button,
+        .video-container.paused .play-button {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .play-button:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            box-shadow: 0 12px 35px rgba(88, 166, 255, 0.6);
+        }
+
+        .play-button:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        .play-button.playing {
+            background: linear-gradient(135deg, #f85149, #da3633);
+            box-shadow: 0 8px 25px rgba(248, 81, 73, 0.4);
+        }
+
+        .play-button.playing:hover {
+            box-shadow: 0 12px 35px rgba(248, 81, 73, 0.6);
+        }
+
+        .stop-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 32px;
+            height: 32px;
+            background: rgba(248, 81, 73, 0.9);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: white;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .video-container.playing:hover .stop-button {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .stop-button:hover {
+            background: rgba(248, 81, 73, 1);
+            transform: scale(1.05);
+        }
+
+        .loading-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(88, 166, 255, 0.2);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            z-index: 8;
+            display: none;
+        }
+
+        .loading-spinner.active {
+            display: block;
+        }
+
+        @keyframes spin {
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .cam-footer {
+            padding: 8px 12px;
+            font-size: 10px;
+            color: #6e7681;
+            display: flex;
+            justify-content: space-between;
+            background: rgba(0,0,0,0.2);
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .attempt-counter {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #8b949e;
+            padding: 10px;
+            background: rgba(48, 54, 61, 0.3);
+            border-radius: 8px;
+        }
+
+        .login-lang-toggle {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .global-controls {
+            padding: 12px;
+            background: rgba(22, 27, 34, 0.95);
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .global-btn {
+            background: rgba(48, 54, 61, 0.8);
+            border: 1px solid #30363d;
+            color: var(--text-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .global-btn:hover {
+            background: rgba(88, 166, 255, 0.15);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .global-btn:active {
+            transform: scale(0.98);
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 20px;
+            color: #8b949e;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .empty-state-subtext {
+            font-size: 13px;
+            opacity: 0.7;
+        }
+
+        .toggle-offline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: #8b949e;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-switch {
+            width: 36px;
+            height: 20px;
+            background: #30363d;
+            border-radius: 10px;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+        }
+
+        .toggle-offline input:checked + .toggle-switch {
+            background: var(--status-offline);
+        }
+
+        .toggle-offline input:checked + .toggle-switch::after {
+            transform: translateX(16px);
+        }
+
+        .toggle-offline input {
+            display: none;
+        }
+
+        /* NEW LAYOUT: SIDEBAR */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            filter: blur(8px);
+            pointer-events: none;
+            transition: filter 0.5s ease;
+        }
+        .app-container.unlocked {
+            filter: blur(0);
+            pointer-events: auto;
+        }
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 100vh;
+        }
+        .sidebar {
+            width: 340px;
+            background: rgba(13, 17, 23, 0.98);
+            border-left: 1px solid #30363d;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        @media (max-width: 900px) {
+            .app-container { flex-direction: column; height: 100vh; }
+            .sidebar { width: 100%; border-left: none; border-top: 1px solid #30363d; flex: 1; height: auto; min-height: 300px; }
+            .main-content { min-height: unset; height: 50vh; flex: none; }
+        }
+
+        /* LEADERBOARD & CHAT */
+        .sidebar-header {
+            padding: 15px;
+            background: linear-gradient(135deg, var(--accent-color), #1f6feb);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            text-align: center;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .leaderboard {
+            max-height: 200px;
+            overflow-y: auto;
+            border-bottom: 1px solid #30363d;
+            background: #161b22;
+        }
+        .lb-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            border-bottom: 1px solid #21262d;
+            font-size: 12px;
+        }
+        .lb-item:last-child { border-bottom: none; }
+        .lb-rank { font-weight: bold; width: 20px; color: var(--accent-color); }
+        .lb-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lb-amount { color: #2ea043; font-weight: bold; }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #0a0b0d;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .chat-msg {
+            font-size: 13px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        .chat-msg .author { font-weight: bold; color: var(--accent-color); margin-right: 5px; }
+        .chat-msg .time { font-size: 10px; color: #8b949e; margin-left: 5px; }
+        .chat-msg.system { color: #d29922; font-weight: bold; font-style: italic; background: rgba(210, 153, 34, 0.1); padding: 5px 10px; border-radius: 5px; }
+
+        .chat-input {
+            padding: 15px;
+            background: #161b22;
+            border-top: 1px solid #30363d;
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 20px;
+            border: 1px solid #30363d;
+            background: #0d1117;
+            color: white;
+            outline: none;
+        }
+        .chat-input button {
+            background: var(--accent-color);
+            border: none;
+            color: white;
+            padding: 0 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .donate-btn {
+            padding: 15px;
+            background: linear-gradient(135deg, #238636, #2ea043);
+            color: white;
+            text-align: center;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+        .donate-btn:hover { background: linear-gradient(135deg, #2ea043, #3fb950); }
+
+        /* MODALS */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center;
+            z-index: 10000; opacity: 0; visibility: hidden; transition: all 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-box {
+            background: #161b22; border: 1px solid #30363d; border-radius: 15px; padding: 25px;
+            width: 90%; max-width: 400px;
+        }
+        .modal-box h3 { margin-top: 0; color: var(--accent-color); }
+        .modal-input {
+            width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px;
+            border: 1px solid #30363d; background: #0d1117; color: white;
+        }
+        .modal-btn {
+            width: 100%; padding: 12px; background: var(--accent-color); color: white;
+            border: none; border-radius: 8px; font-weight: bold; cursor: pointer;
+        }
+        
+        .auth-toggle-link {
+            display: block; text-align: center; margin-top: 15px; color: var(--accent-color);
+            font-size: 13px; cursor: pointer; text-decoration: none;
+        }
+
+        /* UMKM KULINER SECTION */
+        .umkm-section {
+            padding: 20px;
+            margin: 20px;
+            background: rgba(22, 27, 34, 0.6);
+            border-radius: 15px;
+            border: 1px solid #30363d;
+        }
+        .umkm-header h3 {
+            margin: 0 0 5px 0;
+            color: var(--accent-color);
+        }
+        .umkm-header p {
+            margin: 0 0 15px 0;
+            font-size: 13px;
+            color: #8b949e;
+        }
+        .umkm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        .umkm-card {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .umkm-card:hover {
+            border-color: var(--accent-color);
+            transform: translateY(-3px);
+        }
+        .umkm-img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-bottom: 1px solid #30363d;
+        }
+        .umkm-info {
+            padding: 12px;
+        }
+        .umkm-info h4 {
+            margin: 0 0 5px 0;
+            font-size: 14px;
+        }
+        .umkm-cat {
+            font-size: 11px;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .umkm-price {
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--success-color);
+            margin-bottom: 5px;
+        }
+        .umkm-menu {
+            font-size: 12px;
+            color: #c9d1d9;
+            margin-bottom: 12px;
+            line-height: 1.4;
+            height: 34px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .wa-btn {
+            display: block;
+            text-align: center;
+            background: #25D366;
+            color: white;
+            text-decoration: none;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .wa-btn:hover {
+            background: #128C7E;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <!-- LOGIN OVERLAY -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-container">
+            <div class="login-header">
+                <div class="login-logo">TLJ</div>
+                <h2 class="login-title" data-i18n="login_title">Secure Access</h2>
+                <p class="login-subtitle" data-i18n="login_subtitle">Masukkan kode akses untuk melanjutkan</p>
+            </div>
+            
+            <!-- LOGIN FORM -->
+            <form id="loginForm" autocomplete="off" novalidate onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label" data-i18n="phone_label">📱 Nomor HP</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="loginPhone" class="code-input" style="font-size: 16px; letter-spacing: 2px;" placeholder="0812..." required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="password_label">🔐 Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="loginPassword" class="code-input" style="font-size: 16px; letter-spacing: 2px;" placeholder="••••••" required>
+                        <button type="button" class="toggle-visibility" onclick="togglePass('loginPassword', this)">👁️</button>
+                    </div>
+                </div>
+                
+                <button type="submit" class="login-btn" id="loginBtn" data-i18n="login_btn_text">🔓 MASUK</button>
+                <a class="auth-toggle-link" onclick="switchAuth('register')" data-i18n="no_account">Belum punya akun? Daftar disini</a>
+                
+                <div class="error-message" id="loginErrorMsg">
+                    <span>⚠️</span>
+                    <span id="loginErrorText">Gagal login!</span>
+                </div>
+                <div class="success-message" id="loginSuccessMsg">
+                    <span>✅</span>
+                    <span>Berhasil! Memuat...</span>
+                </div>
+                
+                <div class="login-lang-toggle" style="margin-top: 15px;">
+                    <div class="language-toggle" id="loginLangToggle">
+                        <button type="button" class="lang-dropdown-btn" onclick="toggleLangMenu('loginLangToggle')">
+                            <span class="lang-flag" id="loginCurrentFlag">🇮🇩</span>
+                            <span id="loginCurrentLang">Bahasa Indonesia</span>
+                        </button>
+                        <div class="lang-menu">
+                            <button type="button" class="lang-option selected" data-lang="id" onclick="changeLanguage('id')">
+                                <span class="lang-flag">🇮🇩</span>
+                                <span class="lang-name">Bahasa Indonesia</span>
+                                <span class="lang-code">ID</span>
+                            </button>
+                            <button type="button" class="lang-option" data-lang="en" onclick="changeLanguage('en')">
+                                <span class="lang-flag">🇬🇧</span>
+                                <span class="lang-name">English</span>
+                                <span class="lang-code">EN</span>
+                            </button>
+                            <button type="button" class="lang-option" data-lang="jv" onclick="changeLanguage('jv')">
+                                <span class="lang-flag">🏛️</span>
+                                <span class="lang-name">Basa Jawa Krama</span>
+                                <span class="lang-code">JV</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- REGISTER FORM -->
+            <form id="registerForm" autocomplete="off" novalidate onsubmit="handleRegister(event)" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label" data-i18n="name_label">👤 Nama Panggilan</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="regName" class="code-input" style="font-size: 16px; letter-spacing: 2px;" placeholder="Nama" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="phone_label">📱 Nomor HP</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="regPhone" class="code-input" style="font-size: 16px; letter-spacing: 2px;" placeholder="0812..." required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="password_label">🔐 Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="regPassword" class="code-input" style="font-size: 16px; letter-spacing: 2px;" placeholder="••••••" required>
+                        <button type="button" class="toggle-visibility" onclick="togglePass('regPassword', this)">👁️</button>
+                    </div>
+                </div>
+                
+                <button type="submit" class="login-btn" id="regBtn" data-i18n="register_btn_text">📝 DAFTAR</button>
+                <a class="auth-toggle-link" onclick="switchAuth('login')" data-i18n="has_account">Sudah punya akun? Masuk disini</a>
+                
+                <div class="error-message" id="regErrorMsg">
+                    <span>⚠️</span>
+                    <span id="regErrorText">Gagal daftar!</span>
+                </div>
+                <div class="success-message" id="regSuccessMsg">
+                    <span>✅</span>
+                    <span>Pendaftaran berhasil! Memuat...</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- APP CONTAINER -->
+    <div class="app-container" id="appContainer">
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <header>
+            <div class="brand">
+                <div class="logo-placeholder">TLJ</div>
+                <div class="brand-text">
+                    <h1 data-i18n="header_title">TELAJU NETWORK MONITORING</h1>
+                    <p class="brand-subtitle" id="appSubtitle">Surveillance System | Cluster Langsat Hulu | 16 Cameras</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="timestamp" id="clock">--:--:--</div>
+                
+                <div class="language-toggle" id="mainLangToggle">
+                    <button type="button" class="lang-dropdown-btn" onclick="toggleLangMenu('mainLangToggle')">
+                        <span class="lang-flag" id="mainCurrentFlag">🇮🇩</span>
+                        <span id="mainCurrentLang">ID</span>
+                    </button>
+                    <div class="lang-menu">
+                        <button type="button" class="lang-option selected" data-lang="id" onclick="changeLanguage('id')">
+                            <span class="lang-flag">🇮🇩</span>
+                            <span class="lang-name">Bahasa Indonesia</span>
+                            <span class="lang-code">ID</span>
+                        </button>
+                        <button type="button" class="lang-option" data-lang="en" onclick="changeLanguage('en')">
+                            <span class="lang-flag">🇬🇧</span>
+                            <span class="lang-name">English</span>
+                            <span class="lang-code">EN</span>
+                        </button>
+                        <button type="button" class="lang-option" data-lang="jv" onclick="changeLanguage('jv')">
+                            <span class="lang-flag">🏛️</span>
+                            <span class="lang-name">Basa Jawa Krama</span>
+                            <span class="lang-code">JV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="logout-btn" id="logoutBtn" onclick="logout()" data-i18n="logout_btn">🚪 Logout</button>
+            </div>
+        </header>
+
+        <!-- STATUS BAR -->
+        <div class="status-bar" id="statusBar" style="display: none;">
+            <div class="status-info">
+                <div class="status-item">
+                    <span class="status-dot-small online"></span>
+                    <span data-i18n="online_label">Online:</span>
+                    <span class="camera-count" id="onlineCount">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot-small offline"></span>
+                    <span data-i18n="offline_label">Offline:</span>
+                    <span class="camera-count" id="offlineCount" style="color: var(--status-offline);">0</span>
+                </div>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <label class="toggle-offline">
+                    <input type="checkbox" id="showOfflineToggle" onchange="toggleShowOffline()">
+                    <span class="toggle-switch"></span>
+                    <span data-i18n="show_offline_label">Tampilkan Offline</span>
+                </label>
+                
+                <button class="refresh-btn" id="refreshBtn" onclick="checkAllCamerasStatus()">🔄 <span data-i18n="refresh_btn">Refresh Status</span></button>
+            </div>
+        </div>
+
+        <!-- GLOBAL CONTROLS -->
+        <div class="global-controls" id="globalControls" style="display: none;">
+            <button class="global-btn" onclick="playAllCameras()" data-i18n="play_all_btn">▶️ Putar Semua Online</button>
+            <button class="global-btn" onclick="stopAllCameras()" data-i18n="stop_all_btn">⏹️ Hentikan Semua</button>
+        </div>
+
+        <div class="grid-container" id="cameraGrid">
+            <!-- Dynamic cameras will be appended here -->
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <div class="empty-state-icon">📷</div>
+                <div class="empty-state-text" data-i18n="no_cameras_online">Tidak Ada Kamera Online</div>
+                <div class="empty-state-subtext" data-i18n="no_cameras_subtext">Semua kamera sedang offline atau tidak tersedia</div>
+            </div>
+        </div>
+
+        <!-- UMKM KULINER SECTION -->
+        <div class="umkm-section">
+            <div class="umkm-header">
+                <h3 data-i18n="umkm_title">🏬 Pusat UMKM & Kuliner Desa</h3>
+                <p data-i18n="umkm_subtitle">Dukung usaha lokal! Pesan makanan atau minuman langsung ke penjual via WhatsApp.</p>
+            </div>
+            <div class="umkm-grid" id="umkmGrid">
+                <!-- Dynamic UMKM cards will be appended here -->
+            </div>
+        </div>
+        </div> <!-- End Main Content -->
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="sidebar-header" data-i18n="leaderboard_title">🏆 Top Donatur</div>
+            <div class="leaderboard" id="leaderboardList">
+                <div style="padding: 15px; text-align: center; font-size: 12px; color: #8b949e;" data-i18n="leaderboard_empty">Belum ada donatur. Jadilah yang pertama!</div>
+            </div>
+            
+            <div class="sidebar-header" style="background: #21262d; border-top: 1px solid #30363d;" data-i18n="chat_title">💬 Live Chat</div>
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="chat-msg system" data-i18n="chat_welcome">Selamat datang di Live Chat CCTV Monitoring!</div>
+                </div>
+                <form class="chat-input" onsubmit="sendChat(event)">
+                    <input type="text" id="chatInputMsg" data-i18n-placeholder="chat_placeholder" placeholder="Ketik pesan..." required autocomplete="off">
+                    <button type="submit" data-i18n="chat_send">Kirim</button>
+                </form>
+            </div>
+            
+            <a href="https://trakteer.id/infopusat/tip" target="_blank" class="donate-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #be1e2d; text-decoration: none;">
+                <img src="https://trakteer.id/images/mix/coffee.png" alt="Trakteer" style="width: 24px; height: 24px;">
+                <span data-i18n="trakteer_btn">Beri Dukungan</span>
+            </a>
+        </div>
+    </div> <!-- End App Container -->
+
+    <!-- TRAKTEER FLOATING WIDGET -->
+    <script type='text/javascript' src='https://edge-cdn.trakteer.id/js/embed/trbtn.min.js?v=14-05-2025'></script>
+    <script type='text/javascript'>
+        (function(){
+            var trbtnId=trbtn.init('Beri Dukungan','#be1e2d','https://trakteer.id/infopusat/tip','https://trakteer.id/images/mix/coffee.png','40');
+            trbtn.draw(trbtnId);
+        })();
+    </script>
+
+    <script>
+        // ==================== CONFIGURATION SYSTEM ====================
+        let baseStreamUrl = '';
+        let _0xkey = '';
+        let showOfflineCameras = false;
+
+        async function initConfig() {
+            try {
+                const res = await fetch('/api/data');
+                const data = await res.json();
+                
+                if (data.translations) {
+                    for (const lang in data.translations) {
+                        if (!translations[lang]) translations[lang] = {};
+                        for (const key in data.translations[lang]) {
+                            translations[lang][key] = data.translations[lang][key];
+                        }
+                    }
+                    updateTranslations(currentLanguage);
+                }
+
+                document.querySelector('[data-i18n="header_title"]').textContent = data.settings.title || 'TELAJU NETWORK MONITORING';
+                document.getElementById('appSubtitle').textContent = data.settings.subtitle || 'Surveillance System | Cluster Langsat Hulu | 16 Cameras';
+                
+                _0xkey = data.settings.accessCode || 'zxcv';
+                if(data.settings.baseStreamUrl) {
+                    baseStreamUrl = atob(data.settings.baseStreamUrl);
+                }
+                
+                renderCameraGrid(data.cameras || []);
+                renderUmkmGrid(data.umkms || []);
+            } catch (err) {
+                console.error("Failed to load config", err);
+            }
+        }
+
+        function renderUmkmGrid(umkms) {
+            const grid = document.getElementById('umkmGrid');
+            if (!umkms || umkms.length === 0) {
+                document.querySelector('.umkm-section').style.display = 'none';
+                return;
+            }
+            document.querySelector('.umkm-section').style.display = 'block';
+            grid.innerHTML = '';
+            
+            umkms.forEach(umkm => {
+                const card = document.createElement('div');
+                card.className = 'umkm-card';
+                card.innerHTML = `
+                    <img src="${umkm.image}" class="umkm-img" alt="${umkm.name}">
+                    <div class="umkm-info">
+                        <h4>${umkm.name}</h4>
+                        <div class="umkm-cat">${umkm.category}</div>
+                        <div class="umkm-price">${umkm.price}</div>
+                        <div class="umkm-menu">Menu: ${umkm.menu}</div>
+                        <a href="https://wa.me/${umkm.phone}?text=Halo,%20saya%20mau%20pesan..." target="_blank" class="wa-btn" data-i18n="wa_btn">${getTranslation('wa_btn')}</a>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderCameraGrid(cameras) {
+            const grid = document.getElementById('cameraGrid');
+            const emptyState = document.getElementById('emptyState');
+            grid.innerHTML = '';
+            
+            cameras.forEach(cam => {
+                const card = document.createElement('div');
+                card.className = 'cam-card checking';
+                card.dataset.cid = cam.cid;
+                card.dataset.camId = cam.id;
+                
+                card.innerHTML = `
+                    <div class="cam-header">
+                        <div class="cam-title"><span class="status-dot checking"></span> <span>${cam.name}</span></div>
+                        <span class="live-badge checking" data-i18n="checking_badge">⏳ MEMERIKSA...</span>
+                    </div>
+                    <div class="video-container paused">
+                        <div class="video-placeholder">
+                            <span class="placeholder-icon">⏳</span>
+                            <span class="placeholder-text" data-i18n="checking_text">Memeriksa...</span>
+                        </div>
+                        <iframe src="about:blank" allowfullscreen></iframe>
+                        <button class="play-button" onclick="toggleCamera(this)">▶️</button>
+                        <button class="stop-button" onclick="stopCamera(this)" title="Stop">✕</button>
+                        <div class="loading-spinner"></div>
+                    </div>
+                    <div class="cam-footer"><span>${cam.codec}</span><span>${cam.ip}</span></div>
+                `;
+                grid.appendChild(card);
+            });
+            grid.appendChild(emptyState);
+            updateTranslations(currentLanguage);
+        }
+
+        // ==================== TRANSLATIONS (3 BAHASA) ====================
+        const translations = {
+            id: {
+                login_title: "Akses Aman",
+                login_subtitle: "Masukkan kode akses untuk melanjutkan",
+                access_code_label: "🔐 Kode Akses",
+                login_btn: "🔓 Buka Akses",
+                error_wrong_code: "Kode salah!",
+                success_access: "Akses diterima! Memuat...",
+                attempts_label: "Percobaan:",
+                logout_btn: "🚪 Logout",
+                live_badge: "● LANGSUNG",
+                paused_badge: "⏸ DIJEDA",
+                offline_badge: "● OFFLINE",
+                checking_badge: "⏳ MEMERIKSA...",
+                locked: "Terkunci",
+                paused_text: "Dijeda",
+                offline_text: "Offline",
+                checking_text: "Memeriksa...",
+                play_all_btn: "▶️ Putar Semua Online",
+                stop_all_btn: "⏹️ Hentikan Semua",
+                online_label: "Online:",
+                offline_label: "Offline:",
+                show_offline_label: "Tampilkan Offline",
+                refresh_btn: "Refresh Status",
+                no_cameras_online: "Tidak Ada Kamera Online",
+                no_cameras_subtext: "Semua kamera sedang offline atau tidak tersedia",
+                phone_label: "📱 Nomor HP",
+                password_label: "🔐 Password",
+                login_btn_text: "🔓 MASUK",
+                no_account: "Belum punya akun? Daftar disini",
+                name_label: "👤 Nama Panggilan",
+                register_btn_text: "📝 DAFTAR",
+                has_account: "Sudah punya akun? Masuk disini",
+                leaderboard_title: "🏆 Top Donatur",
+                leaderboard_empty: "Belum ada donatur. Jadilah yang pertama!",
+                chat_title: "💬 Live Chat",
+                chat_welcome: "Selamat datang di Live Chat CCTV Monitoring!",
+                chat_placeholder: "Ketik pesan...",
+                chat_send: "Kirim",
+                trakteer_btn: "Beri Dukungan",
+                umkm_title: "🏬 Pusat UMKM & Kuliner Desa",
+                umkm_subtitle: "Dukung usaha lokal! Pesan makanan atau minuman langsung ke penjual via WhatsApp.",
+                wa_btn: "💬 Pesan via WhatsApp"
+            },
+            en: {
+                login_title: "Secure Access",
+                login_subtitle: "Enter access code to continue",
+                access_code_label: "🔐 Access Code",
+                login_btn: "🔓 Unlock Access",
+                error_wrong_code: "Wrong code!",
+                success_access: "Access granted! Loading...",
+                attempts_label: "Attempts:",
+                logout_btn: "🚪 Logout",
+                live_badge: "● LIVE",
+                paused_badge: "⏸ PAUSED",
+                offline_badge: "● OFFLINE",
+                checking_badge: "⏳ CHECKING...",
+                locked: "Locked",
+                paused_text: "Paused",
+                offline_text: "Offline",
+                checking_text: "Checking...",
+                play_all_btn: "▶️ Play All Online",
+                stop_all_btn: "⏹️ Stop All",
+                online_label: "Online:",
+                offline_label: "Offline:",
+                show_offline_label: "Show Offline",
+                refresh_btn: "Refresh Status",
+                no_cameras_online: "No Cameras Online",
+                no_cameras_subtext: "All cameras are currently offline or unavailable",
+                phone_label: "📱 Phone Number",
+                password_label: "🔐 Password",
+                login_btn_text: "🔓 LOGIN",
+                no_account: "Don't have an account? Register here",
+                name_label: "👤 Nickname",
+                register_btn_text: "📝 REGISTER",
+                has_account: "Already have an account? Login here",
+                leaderboard_title: "🏆 Top Donators",
+                leaderboard_empty: "No donators yet. Be the first!",
+                chat_title: "💬 Live Chat",
+                chat_welcome: "Welcome to CCTV Monitoring Live Chat!",
+                chat_placeholder: "Type a message...",
+                chat_send: "Send",
+                trakteer_btn: "Give Support",
+                umkm_title: "🏬 Village UMKM & Culinary Center",
+                umkm_subtitle: "Support local business! Order directly to the seller via WhatsApp.",
+                wa_btn: "💬 Order via WhatsApp"
+            },
+            jv: {
+                login_title: "Akses Ingkang Aman",
+                login_subtitle: "Sampunipun mlebetaken kodhe akses kangge nerusake",
+                access_code_label: "🔐 Kodhe Akses",
+                login_btn: "🔓 Buka Akses",
+                error_wrong_code: "Kodhe kalepatan!",
+                success_access: "Akses kawedyar! Badhe dimuat...",
+                attempts_label: "Upaya:",
+                logout_btn: "🚪 Pamit",
+                live_badge: "● LANGSUNG",
+                paused_badge: "⏸ DIJEDAHE",
+                offline_badge: "● OFFLINE",
+                checking_badge: "⏳ NGGOSOK...",
+                locked: "Gekunci",
+                paused_text: "Dijedahe",
+                offline_text: "Offline",
+                checking_text: "Nggosok...",
+                play_all_btn: "▶️ Puter Kabeh Online",
+                stop_all_btn: "⏹️ Henti Kabeh",
+                online_label: "Online:",
+                offline_label: "Offline:",
+                show_offline_label: "Tampilake Offline",
+                refresh_btn: "Refresh Status",
+                no_cameras_online: "Boten Kamera Online",
+                no_cameras_subtext: "Kabeh kamera offline utawi boten saged dipunwatesi",
+                phone_label: "📱 Nomer HP",
+                password_label: "🔐 Sandi",
+                login_btn_text: "🔓 MLEBET",
+                no_account: "Dereng gadhah akun? Daftar mriki",
+                name_label: "👤 Asma",
+                register_btn_text: "📝 DAFTAR",
+                has_account: "Sampun gadhah akun? Mlebet mriki",
+                leaderboard_title: "🏆 Panyumbang Paling Inggil",
+                leaderboard_empty: "Dereng wonten panyumbang. Dadosa sing pertama!",
+                chat_title: "💬 Obrolan Langsung",
+                chat_welcome: "Sugeng rawuh ing Obrolan Langsung CCTV!",
+                chat_placeholder: "Ketik pesen...",
+                chat_send: "Kirim",
+                trakteer_btn: "Paringi Panyengkuyung",
+                umkm_title: "🏬 Pusat UMKM & Kuliner Desa",
+                umkm_subtitle: "Sengkuyung usaha lokal! Pesen langsung dhateng tiyang sadeyan via WhatsApp.",
+                wa_btn: "💬 Pesen via WhatsApp"
+            }
+        };
+
+        const languageNames = {
+            id: { flag: "🇮🇩", name: "Bahasa Indonesia", code: "ID" },
+            en: { flag: "🇬🇧", name: "English", code: "EN" },
+            jv: { flag: "🏛️", name: "Basa Jawa Krama", code: "JV" }
+        };
+
+        let currentLanguage = localStorage.getItem('selectedLanguage') || 'id';
+
+        function toggleLangMenu(toggleId) {
+            const toggle = document.getElementById(toggleId);
+            const isActive = toggle.classList.contains('active');
+            document.querySelectorAll('.language-toggle').forEach(t => t.classList.remove('active'));
+            if (!isActive) toggle.classList.add('active');
+        }
+
+        function changeLanguage(lang) {
+            currentLanguage = lang;
+            localStorage.setItem('selectedLanguage', lang);
+            updateTranslations(lang);
+            updateLanguageUI(lang);
+            document.querySelectorAll('.language-toggle').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.lang-option').forEach(option => {
+                option.classList.remove('selected');
+                if (option.dataset.lang === lang) option.classList.add('selected');
+            });
+        }
+
+        function updateTranslations(lang) {
+            const trans = translations[lang];
+            if (!trans) return;
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (trans[key]) element.textContent = trans[key];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+                const key = element.getAttribute('data-i18n-placeholder');
+                if (trans[key]) element.placeholder = trans[key];
+            });
+        }
+
+        function updateLanguageUI(lang) {
+            const langInfo = languageNames[lang];
+            if (!langInfo) return;
+            document.getElementById('loginCurrentFlag').textContent = langInfo.flag;
+            document.getElementById('loginCurrentLang').textContent = langInfo.name;
+            document.getElementById('mainCurrentFlag').textContent = langInfo.flag;
+            document.getElementById('mainCurrentLang').textContent = langInfo.code;
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.language-toggle')) {
+                document.querySelectorAll('.language-toggle').forEach(t => t.classList.remove('active'));
+            }
+        });
+
+        function getTranslation(key) {
+            const trans = translations[currentLanguage];
+            return trans[key] || key;
+        }
+
+        // ==================== CAMERA STATUS SYSTEM ====================
+        
+        async function checkCameraStatus(card) {
+            return new Promise((resolve) => {
+                const cid = atob(card.dataset.cid);
+                const testUrl = baseStreamUrl + cid;
+                
+                const testIframe = document.createElement('iframe');
+                testIframe.style.cssText = `
+                    position: fixed;
+                    bottom: -9999px;
+                    left: -9999px;
+                    width: 160px;
+                    height: 90px;
+                    opacity: 0;
+                    pointer-events: none;
+                `;
+                
+                let resolved = false;
+                const timeout = setTimeout(() => {
+                    if (!resolved) {
+                        resolved = true;
+                        document.body.removeChild(testIframe);
+                        resolve(false); 
+                    }
+                }, 12000); 
+                
+                testIframe.onload = () => {
+                    if (!resolved) {
+                        resolved = true;
+                        clearTimeout(timeout);
+                        setTimeout(() => {
+                            document.body.removeChild(testIframe);
+                            resolve(true); 
+                        }, 500); 
+                    }
+                };
+                
+                testIframe.onerror = () => {
+                    if (!resolved) {
+                        resolved = true;
+                        clearTimeout(timeout);
+                        document.body.removeChild(testIframe);
+                        resolve(false); 
+                    }
+                };
+                
+                document.body.appendChild(testIframe);
+                testIframe.src = testUrl;
+            });
+        }
+
+        function setCameraOnline(card, isOnline) {
+            const statusDot = card.querySelector('.status-dot');
+            const liveBadge = card.querySelector('.live-badge');
+            const placeholder = card.querySelector('.video-placeholder');
+            const placeholderIcon = placeholder.querySelector('.placeholder-icon');
+            const placeholderText = card.querySelector('.placeholder-text');
+            const playButton = card.querySelector('.play-button');
+
+            card.classList.remove('checking', 'online', 'offline');
+            
+            if (isOnline) {
+                card.classList.add('online');
+                statusDot.className = 'status-dot online';
+                liveBadge.className = 'live-badge online';
+                liveBadge.textContent = getTranslation('paused_badge');
+                placeholderIcon.textContent = '⏸️';
+                placeholderText.textContent = getTranslation('paused_text');
+                playButton.style.display = 'flex';
+            } else {
+                card.classList.add('offline');
+                statusDot.className = 'status-dot offline';
+                liveBadge.className = 'live-badge offline';
+                liveBadge.textContent = getTranslation('offline_badge');
+                placeholderIcon.textContent = '❌';
+                placeholderText.textContent = getTranslation('offline_text');
+                playButton.style.display = 'none';
+            }
+
+            if (!showOfflineCameras && !isOnline) {
+                card.style.display = 'none';
+            } else if (showOfflineCameras && !isOnline) {
+                card.style.display = 'block';
+                card.classList.add('visible');
+            } else {
+                card.style.display = 'block';
+                card.classList.remove('visible');
+            }
+
+            updateStatusCounts();
+        }
+
+        async function checkAllCamerasStatus() {
+            const cards = document.querySelectorAll('.cam-card');
+            const refreshBtn = document.getElementById('refreshBtn');
+            
+            refreshBtn.classList.add('loading');
+            refreshBtn.innerHTML = '⏳ <span>' + getTranslation('refresh_btn') + '</span>';
+            
+            cards.forEach(card => {
+                card.classList.remove('online', 'offline', 'visible');
+                card.classList.add('checking');
+                card.style.display = 'block';
+                
+                const statusDot = card.querySelector('.status-dot');
+                const liveBadge = card.querySelector('.live-badge');
+                const placeholder = card.querySelector('.video-placeholder');
+                const placeholderIcon = placeholder.querySelector('.placeholder-icon');
+                const placeholderText = card.querySelector('.placeholder-text');
+                
+                statusDot.className = 'status-dot checking';
+                liveBadge.className = 'live-badge checking';
+                liveBadge.textContent = getTranslation('checking_badge');
+                placeholderIcon.textContent = '⏳';
+                placeholderText.textContent = getTranslation('checking_text');
+            });
+            
+            for (let i = 0; i < cards.length; i++) {
+                const card = cards[i];
+                const isOnline = await checkCameraStatus(card);
+                setCameraOnline(card, isOnline);
+                
+                if (i === cards.length - 1) {
+                    setTimeout(() => {
+                        refreshBtn.classList.remove('loading');
+                        refreshBtn.innerHTML = '🔄 <span>' + getTranslation('refresh_btn') + '</span>';
+                    }, 1000);
+                }
+            }
+        }
+
+        function updateStatusCounts() {
+            const onlineCards = document.querySelectorAll('.cam-card.online');
+            const offlineCards = document.querySelectorAll('.cam-card.offline');
+            
+            document.getElementById('onlineCount').textContent = onlineCards.length;
+            document.getElementById('offlineCount').textContent = offlineCards.length;
+            
+            const emptyState = document.getElementById('emptyState');
+            if (onlineCards.length === 0 && !showOfflineCameras) {
+                emptyState.style.display = 'block';
+            } else {
+                emptyState.style.display = 'none';
+            }
+        }
+
+        function toggleShowOffline() {
+            showOfflineCameras = document.getElementById('showOfflineToggle').checked;
+            
+            const offlineCards = document.querySelectorAll('.cam-card.offline');
+            offlineCards.forEach(card => {
+                if (showOfflineCameras) {
+                    card.style.display = 'block';
+                    card.classList.add('visible');
+                } else {
+                    card.style.display = 'none';
+                    card.classList.remove('visible');
+                }
+            });
+            
+            const onlineCards = document.querySelectorAll('.cam-card.online');
+            const emptyState = document.getElementById('emptyState');
+            if (onlineCards.length === 0 && !showOfflineCameras) {
+                emptyState.style.display = 'block';
+            } else {
+                emptyState.style.display = 'none';
+            }
+        }
+
+        // ==================== VIDEO CONTROL SYSTEM ====================
+        
+        function toggleCamera(button) {
+            const container = button.closest('.video-container');
+            const card = button.closest('.cam-card');
+            
+            if (card.classList.contains('offline')) {
+                alert(getTranslation('offline_alert') || 'Kamera ini sedang offline!');
+                return;
+            }
+            
+            const iframe = container.querySelector('iframe');
+            const placeholder = container.querySelector('.video-placeholder');
+            const spinner = container.querySelector('.loading-spinner');
+            const statusDot = card.querySelector('.status-dot');
+            const liveBadge = card.querySelector('.live-badge');
+
+            if (container.classList.contains('playing')) {
+                stopCamera(button);
+            } else {
+                container.classList.add('loading');
+                spinner.classList.add('active');
+                button.style.opacity = '0';
+                button.style.visibility = 'hidden';
+
+                const cid = atob(card.dataset.cid);
+                iframe.src = baseStreamUrl + cid;
+
+                iframe.onload = () => {
+                    setTimeout(() => {
+                        container.classList.remove('paused', 'loading');
+                        container.classList.add('playing');
+                        placeholder.classList.add('hidden');
+                        spinner.classList.remove('active');
+                        
+                        statusDot.classList.remove('paused');
+                        statusDot.classList.add('online');
+                        liveBadge.classList.remove('paused');
+                        liveBadge.classList.add('online');
+                        liveBadge.textContent = getTranslation('live_badge');
+                        
+                        button.textContent = '⏸️';
+                        button.classList.add('playing');
+                        button.style.opacity = '';
+                        button.style.visibility = '';
+                    }, 500);
+                };
+
+                iframe.onerror = () => {
+                    spinner.classList.remove('active');
+                    container.classList.remove('loading');
+                    button.style.opacity = '';
+                    button.style.visibility = '';
+                    setCameraOnline(card, false);
+                };
+            }
+        }
+
+        function stopCamera(button) {
+            const container = button.closest('.video-container');
+            const card = button.closest('.cam-card');
+            const iframe = container.querySelector('iframe');
+            const placeholder = container.querySelector('.video-placeholder');
+            const statusDot = card.querySelector('.status-dot');
+            const liveBadge = card.querySelector('.live-badge');
+            const playButton = container.querySelector('.play-button');
+
+            iframe.src = 'about:blank';
+            
+            container.classList.remove('playing', 'loading');
+            container.classList.add('paused');
+            placeholder.classList.remove('hidden');
+
+            statusDot.classList.remove('online');
+            statusDot.classList.add('paused');
+            liveBadge.classList.remove('online');
+            liveBadge.classList.add('paused');
+            liveBadge.textContent = getTranslation('paused_badge');
+            
+            playButton.textContent = '▶️';
+            playButton.classList.remove('playing');
+        }
+
+        function playAllCameras() {
+            const onlineCards = document.querySelectorAll('.cam-card.online');
+            onlineCards.forEach((card, index) => {
+                const container = card.querySelector('.video-container');
+                if (container.classList.contains('paused')) {
+                    setTimeout(() => {
+                        const playButton = container.querySelector('.play-button');
+                        if (playButton && playButton.style.display !== 'none') {
+                            toggleCamera(playButton);
+                        }
+                    }, index * 300);
+                }
+            });
+        }
+
+        function stopAllCameras() {
+            const containers = document.querySelectorAll('.video-container.playing');
+            containers.forEach(container => {
+                const stopButton = container.querySelector('.stop-button');
+                if (stopButton) {
+                    stopCamera(stopButton);
+                } else {
+                    const playButton = container.querySelector('.play-button');
+                    stopCamera(playButton);
+                }
+            });
+        }
+
+        // ==================== USER AUTH & DATA POLLING ====================
+        const loginOverlay = document.getElementById('loginOverlay');
+        const appContainer = document.getElementById('appContainer');
+        let currentUser = null;
+        let lastChatCount = 0;
+
+        changeLanguage(currentLanguage);
+
+        // Check active session
+        try {
+            const savedUser = sessionStorage.getItem('noc_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                grantAccess();
+            }
+        } catch(e) {}
+
+        function switchAuth(mode) {
+            document.getElementById('loginForm').style.display = mode === 'login' ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = mode === 'register' ? 'block' : 'none';
+            document.querySelector('.login-title').textContent = mode === 'login' ? 'Login' : 'Daftar Akun';
+            document.querySelector('.login-subtitle').textContent = mode === 'login' ? 'Masukkan Nomor HP dan Password' : 'Isi form untuk membuat akun baru';
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const phone = document.getElementById('loginPhone').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, password })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    currentUser = data.user;
+                    sessionStorage.setItem('noc_user', JSON.stringify(currentUser));
+                    document.getElementById('loginSuccessMsg').classList.add('show');
+                    setTimeout(grantAccess, 800);
+                } else {
+                    showError('loginErrorMsg', 'loginErrorText', data.error || 'Login gagal!');
+                }
+            } catch(e) {
+                showError('loginErrorMsg', 'loginErrorText', 'Koneksi error!');
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('regName').value;
+            const phone = document.getElementById('regPhone').value;
+            const password = document.getElementById('regPassword').value;
+            
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phone, password })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    currentUser = data.user;
+                    sessionStorage.setItem('noc_user', JSON.stringify(currentUser));
+                    document.getElementById('regSuccessMsg').classList.add('show');
+                    setTimeout(grantAccess, 800);
+                } else {
+                    showError('regErrorMsg', 'regErrorText', data.error || 'Pendaftaran gagal!');
+                }
+            } catch(e) {
+                showError('regErrorMsg', 'regErrorText', 'Koneksi error!');
+            }
+        }
+
+        function showError(msgId, textId, text) {
+            const err = document.getElementById(msgId);
+            document.getElementById(textId).textContent = text;
+            err.classList.add('show');
+            setTimeout(() => err.classList.remove('show'), 3000);
+        }
+
+        function togglePass(inputId, btn) {
+            const input = document.getElementById(inputId);
+            input.type = input.type === 'password' ? 'text' : 'password';
+            btn.textContent = input.type === 'password' ? '👁️' : '🙈';
+        }
+
+        function grantAccess() {
+            loginOverlay.classList.add('hidden');
+            appContainer.classList.add('unlocked');
+            document.getElementById('logoutBtn').style.display = 'block';
+            document.getElementById('logoutBtn').innerHTML = `🚪 Logout (${currentUser.name})`;
+            document.getElementById('statusBar').style.display = 'flex';
+            document.getElementById('globalControls').style.display = 'flex';
+            
+            checkAllCamerasStatus();
+            startPolling(); // Start polling chat & leaderboard
+        }
+
+        function logout() {
+            sessionStorage.removeItem('noc_user');
+            location.reload();
+        }
+
+        // ==================== POLLING & FEATURES ====================
+        async function startPolling() {
+            pollData(); // initial fetch
+            setInterval(pollData, 3000); // every 3 seconds
+        }
+
+        async function pollData() {
+            try {
+                const res = await fetch('/api/data');
+                const data = await res.json();
+                updateLeaderboard(data.leaderboard);
+                updateChat(data.chats);
+            } catch(e) {}
+        }
+
+        function updateLeaderboard(leaderboard) {
+            const lbContainer = document.getElementById('leaderboardList');
+            if (!leaderboard || leaderboard.length === 0) {
+                lbContainer.innerHTML = '<div style="padding: 15px; text-align: center; font-size: 12px; color: #8b949e;">Belum ada donatur.</div>';
+                return;
+            }
+            
+            let html = '';
+            leaderboard.forEach((user, idx) => {
+                const rank = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx+1)+'.';
+                html += `
+                <div class="lb-item">
+                    <div class="lb-rank">${rank}</div>
+                    <div class="lb-name">${user.name}</div>
+                    <div class="lb-amount">Rp ${Number(user.totalDonations).toLocaleString('id-ID')}</div>
+                </div>`;
+            });
+            lbContainer.innerHTML = html;
+        }
+
+        function updateChat(chats) {
+            const chatContainer = document.getElementById('chatMessages');
+            if (!chats || chats.length === 0) return;
+            
+            if (chats.length > lastChatCount || chats[chats.length-1].id !== (chatContainer.lastChild?.dataset?.id)) {
+                let html = '';
+                chats.forEach(chat => {
+                    const time = new Date(chat.timestamp).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+                    if (chat.userId === 'system') {
+                        html += `<div class="chat-msg system" data-id="${chat.id}">[${time}] ${chat.message}</div>`;
+                    } else {
+                        html += `<div class="chat-msg" data-id="${chat.id}"><span class="author">${chat.userName}</span><span class="time">${time}</span><br>${chat.message}</div>`;
+                    }
+                });
+                chatContainer.innerHTML = html;
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+                lastChatCount = chats.length;
+            }
+        }
+
+        async function sendChat(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInputMsg');
+            const message = input.value.trim();
+            if(!message) return;
+            
+            input.value = '';
+            await fetch('/api/chat', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: currentUser.id, userName: currentUser.name, message })
+            });
+            pollData(); // instant refresh
+        }
+
+
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('id-ID', {hour12: false});
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Fetch config on load
+        initConfig();
+    </script>
+</body>
+</html>

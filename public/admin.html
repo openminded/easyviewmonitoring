@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCTV Monitoring - Admin Panel</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: #161b22; padding: 20px; border-radius: 10px; border: 1px solid #30363d; }
+        h1, h2 { color: #58a6ff; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 10px; box-sizing: border-box; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 5px; }
+        button { padding: 10px 15px; background: #238636; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #2ea043; }
+        .danger { background: #da3633; }
+        .danger:hover { background: #f85149; }
+        .camera-item { background: #0d1117; padding: 15px; margin-bottom: 10px; border: 1px solid #30363d; border-radius: 5px; position: relative; }
+        .remove-btn { position: absolute; right: 15px; top: 15px; }
+        .flex { display: flex; gap: 10px; }
+        .flex > div { flex: 1; }
+        .success-msg { display: none; color: #238636; margin-top: 10px; font-weight: bold; }
+        
+        /* Login Overlay Styles */
+        .login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(13, 17, 23, 0.95); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .login-box { background: #161b22; padding: 30px; border-radius: 10px; border: 1px solid #30363d; text-align: center; width: 300px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .hidden { display: none !important; }
+        .main-content { display: none; }
+        .main-content.visible { display: block; }
+    </style>
+</head>
+<body>
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-box">
+            <h2 style="margin-top: 0;">Admin Login</h2>
+            <div class="form-group">
+                <input type="password" id="adminLoginCode" placeholder="Enter Admin Code (default: admin)">
+            </div>
+            <button onclick="checkAdminLogin()" style="width: 100%;">Unlock Admin</button>
+            <div id="loginError" style="color: #f85149; margin-top: 10px; display: none; font-size: 14px;">Invalid admin code!</div>
+        </div>
+    </div>
+
+    <div id="mainContent" class="container main-content">
+        <h1>Admin Panel</h1>
+        
+        <h2>Global Settings</h2>
+        <div class="form-group">
+            <label>App Title</label>
+            <input type="text" id="title" placeholder="TELAJU NETWORK MONITORING">
+        </div>
+        <div class="form-group">
+            <label>Subtitle</label>
+            <input type="text" id="subtitle" placeholder="Surveillance System | Cluster Langsat Hulu | 16 Cameras">
+        </div>
+        <div class="form-group">
+            <label>App Access Code (For Monitoring)</label>
+            <input type="text" id="accessCode" placeholder="zxcv">
+        </div>
+        <div class="form-group">
+            <label>Admin Access Code (For Admin Panel)</label>
+            <input type="text" id="adminAccessCode" placeholder="admin">
+        </div>
+        <div class="form-group">
+            <label>Base Stream URL</label>
+            <input type="text" id="baseStreamUrl" placeholder="https://stream.telaju.com/">
+            <small style="color: #8b949e">Ketik URL asli (misal: https://stream.web.id/). Sistem akan mengubahnya ke Base64 otomatis.</small>
+        </div>
+        <button onclick="saveSettings()">Save Settings</button>
+        <div id="settingsMsg" class="success-msg">Settings saved successfully!</div>
+
+        <hr style="border-color: #30363d; margin: 30px 0;">
+
+        <h2>Translations Configuration</h2>
+        <div class="form-group">
+            <label>Select Language to Edit</label>
+            <select id="langSelect" onchange="renderTranslations()" style="width: 100%; padding: 10px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 5px;">
+                <option value="id">Bahasa Indonesia (ID)</option>
+                <option value="en">English (EN)</option>
+                <option value="jv">Basa Jawa Krama (JV)</option>
+            </select>
+        </div>
+        <div id="translationsList" style="background: #0d1117; padding: 15px; border-radius: 5px; border: 1px solid #30363d; max-height: 400px; overflow-y: auto;"></div>
+        <button onclick="saveTranslations()" style="margin-top: 10px;">Save Translations</button>
+        <div id="translationsMsg" class="success-msg">Translations saved successfully!</div>
+
+        <hr style="border-color: #30363d; margin: 30px 0;">
+
+        <h2>Cameras Configuration</h2>
+        <div id="camerasList"></div>
+        <button onclick="addCamera()" style="background: #1f6feb; margin-top: 10px;">+ Add New Camera</button>
+        <button onclick="saveCameras()" style="margin-top: 10px;">Save Cameras</button>
+        <div id="camerasMsg" class="success-msg">Cameras saved successfully!</div>
+        
+        <hr style="border-color: #30363d; margin: 30px 0;">
+
+        <h2>UMKM & Kuliner Configuration</h2>
+        <div id="umkmsList"></div>
+        <button onclick="addUmkm()" style="background: #1f6feb; margin-top: 10px;">+ Add New UMKM</button>
+        <button onclick="saveUmkms()" style="margin-top: 10px;">Save UMKM Data</button>
+        <div id="umkmsMsg" class="success-msg">UMKM saved successfully!</div>
+
+        <hr style="border-color: #30363d; margin: 30px 0;">
+
+        <h2>Donations Log</h2>
+        <div id="donationsList" style="background: #0d1117; padding: 15px; border-radius: 5px; border: 1px solid #30363d; max-height: 400px; overflow-y: auto;">
+            <p style="color: #8b949e; text-align: center;">Loading donations...</p>
+        </div>
+        
+        <br><br>
+        <div style="display: flex; justify-content: space-between;">
+            <a href="/" style="color: #58a6ff; text-decoration: none;">&larr; Go to Monitoring App</a>
+            <a href="#" onclick="adminLogout()" style="color: #f85149; text-decoration: none;">Lock Admin Panel &rarr;</a>
+        </div>
+    </div>
+
+    <script>
+        let camerasData = [];
+        let umkmsData = [];
+        let donationsData = [];
+        let translationsData = {};
+        let currentAdminCode = 'admin'; // Default fallback
+
+        const defaultTranslations = {
+            id: {
+                login_title: "Akses Aman", login_subtitle: "Masukkan kode akses untuk melanjutkan", access_code_label: "🔐 Kode Akses", login_btn: "🔓 Buka Akses", error_wrong_code: "Kode salah!", success_access: "Akses diterima! Memuat...", attempts_label: "Percobaan:", logout_btn: "🚪 Logout", live_badge: "● LANGSUNG", paused_badge: "⏸ DIJEDA", offline_badge: "● OFFLINE", checking_badge: "⏳ MEMERIKSA...", locked: "Terkunci", paused_text: "Dijeda", offline_text: "Offline", checking_text: "Memeriksa...", play_all_btn: "▶️ Putar Semua Online", stop_all_btn: "⏹️ Hentikan Semua", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Tampilkan Offline", refresh_btn: "Refresh Status", no_cameras_online: "Tidak Ada Kamera Online", no_cameras_subtext: "Semua kamera sedang offline atau tidak tersedia",
+                phone_label: "📱 Nomor HP", password_label: "🔐 Password", login_btn_text: "🔓 MASUK", no_account: "Belum punya akun? Daftar disini", name_label: "👤 Nama Panggilan", register_btn_text: "📝 DAFTAR", has_account: "Sudah punya akun? Masuk disini", leaderboard_title: "🏆 Top Donatur", leaderboard_empty: "Belum ada donatur. Jadilah yang pertama!", chat_title: "💬 Live Chat", chat_welcome: "Selamat datang di Live Chat CCTV Monitoring!", chat_placeholder: "Ketik pesan...", chat_send: "Kirim", trakteer_btn: "Beri Dukungan", umkm_title: "🏬 Pusat UMKM & Kuliner Desa", umkm_subtitle: "Dukung usaha lokal! Pesan makanan atau minuman langsung ke penjual via WhatsApp.", wa_btn: "💬 Pesan via WhatsApp"
+            },
+            en: {
+                login_title: "Secure Access", login_subtitle: "Enter access code to continue", access_code_label: "🔐 Access Code", login_btn: "🔓 Unlock Access", error_wrong_code: "Wrong code!", success_access: "Access granted! Loading...", attempts_label: "Attempts:", logout_btn: "🚪 Logout", live_badge: "● LIVE", paused_badge: "⏸ PAUSED", offline_badge: "● OFFLINE", checking_badge: "⏳ CHECKING...", locked: "Locked", paused_text: "Paused", offline_text: "Offline", checking_text: "Checking...", play_all_btn: "▶️ Play All Online", stop_all_btn: "⏹️ Stop All", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Show Offline", refresh_btn: "Refresh Status", no_cameras_online: "No Cameras Online", no_cameras_subtext: "All cameras are currently offline or unavailable",
+                phone_label: "📱 Phone Number", password_label: "🔐 Password", login_btn_text: "🔓 LOGIN", no_account: "Don't have an account? Register here", name_label: "👤 Nickname", register_btn_text: "📝 REGISTER", has_account: "Already have an account? Login here", leaderboard_title: "🏆 Top Donators", leaderboard_empty: "No donators yet. Be the first!", chat_title: "💬 Live Chat", chat_welcome: "Welcome to CCTV Monitoring Live Chat!", chat_placeholder: "Type a message...", chat_send: "Send", trakteer_btn: "Give Support", umkm_title: "🏬 Village UMKM & Culinary Center", umkm_subtitle: "Support local business! Order directly to the seller via WhatsApp.", wa_btn: "💬 Order via WhatsApp"
+            },
+            jv: {
+                login_title: "Akses Ingkang Aman", login_subtitle: "Sampunipun mlebetaken kodhe akses kangge nerusake", access_code_label: "🔐 Kodhe Akses", login_btn: "🔓 Buka Akses", error_wrong_code: "Kodhe kalepatan!", success_access: "Akses kawedyar! Badhe dimuat...", attempts_label: "Upaya:", logout_btn: "🚪 Pamit", live_badge: "● LANGSUNG", paused_badge: "⏸ DIJEDAHE", offline_badge: "● OFFLINE", checking_badge: "⏳ NGGOSOK...", locked: "Gekunci", paused_text: "Dijedahe", offline_text: "Offline", checking_text: "Nggosok...", play_all_btn: "▶️ Puter Kabeh Online", stop_all_btn: "⏹️ Henti Kabeh", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Tampilake Offline", refresh_btn: "Refresh Status", no_cameras_online: "Boten Kamera Online", no_cameras_subtext: "Kabeh kamera offline utawi boten saged dipunwatesi",
+                phone_label: "📱 Nomer HP", password_label: "🔐 Sandi", login_btn_text: "🔓 MLEBET", no_account: "Dereng gadhah akun? Daftar mriki", name_label: "👤 Asma", register_btn_text: "📝 DAFTAR", has_account: "Sampun gadhah akun? Mlebet mriki", leaderboard_title: "🏆 Panyumbang Paling Inggil", leaderboard_empty: "Dereng wonten panyumbang. Dadosa sing pertama!", chat_title: "💬 Obrolan Langsung", chat_welcome: "Sugeng rawuh ing Obrolan Langsung CCTV!", chat_placeholder: "Ketik pesen...", chat_send: "Kirim", trakteer_btn: "Paringi Panyengkuyung", umkm_title: "🏬 Pusat UMKM & Kuliner Desa", umkm_subtitle: "Sengkuyung usaha lokal! Pesen langsung dhateng tiyang sadeyan via WhatsApp.", wa_btn: "💬 Pesen via WhatsApp"
+            }
+        };
+
+        async function initAuth() {
+            const res = await fetch('/api/data');
+            const data = await res.json();
+            
+            if (data.settings && data.settings.adminAccessCode) {
+                currentAdminCode = data.settings.adminAccessCode;
+            }
+
+            if (sessionStorage.getItem('admin_auth') === 'true') {
+                grantAdminAccess();
+                loadData(data);
+            }
+        }
+
+        function checkAdminLogin() {
+            const code = document.getElementById('adminLoginCode').value;
+            if (code === currentAdminCode) {
+                sessionStorage.setItem('admin_auth', 'true');
+                grantAdminAccess();
+                fetch('/api/data').then(res => res.json()).then(data => loadData(data));
+            } else {
+                const err = document.getElementById('loginError');
+                err.style.display = 'block';
+                setTimeout(() => err.style.display = 'none', 3000);
+            }
+        }
+
+        // Execute login on Enter key
+        document.getElementById('adminLoginCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkAdminLogin();
+        });
+
+        function grantAdminAccess() {
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('mainContent').classList.add('visible');
+        }
+
+        function loadData(data) {
+            // Populate Settings
+            document.getElementById('title').value = data.settings.title || '';
+            document.getElementById('subtitle').value = data.settings.subtitle || '';
+            document.getElementById('accessCode').value = data.settings.accessCode || '';
+            document.getElementById('adminAccessCode').value = data.settings.adminAccessCode || 'admin';
+            
+            let decodedBaseUrl = '';
+            try { decodedBaseUrl = atob(data.settings.baseStreamUrl || ''); } 
+            catch(e) { decodedBaseUrl = data.settings.baseStreamUrl || ''; }
+            document.getElementById('baseStreamUrl').value = decodedBaseUrl;
+
+            // Populate Cameras
+            camerasData = (data.cameras || []).map(cam => {
+                let plainCid = '';
+                try { plainCid = atob(cam.cid || ''); } 
+                catch(e) { plainCid = cam.cid || ''; }
+                return { ...cam, _plainCid: plainCid };
+            });
+            renderCameras();
+
+            // Populate UMKM
+            umkmsData = data.umkms || [];
+            renderUmkms();
+
+            // Populate Donations
+            donationsData = data.donations || [];
+            renderDonations();
+
+            // Populate Translations
+            translationsData = data.translations || {};
+            for (const lang in defaultTranslations) {
+                if (!translationsData[lang]) translationsData[lang] = {};
+                for (const key in defaultTranslations[lang]) {
+                    if (translationsData[lang][key] === undefined) {
+                        translationsData[lang][key] = defaultTranslations[lang][key];
+                    }
+                }
+            }
+            renderTranslations();
+        }
+
+        function renderTranslations() {
+            const lang = document.getElementById('langSelect').value;
+            const container = document.getElementById('translationsList');
+            container.innerHTML = '';
+            
+            const trans = translationsData[lang];
+            for (const key in trans) {
+                const div = document.createElement('div');
+                div.className = 'form-group flex';
+                div.style.marginBottom = '8px';
+                div.innerHTML = `
+                    <div style="flex: 0.5; font-size: 11px; color: #8b949e; align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${key}">${key}</div>
+                    <div style="flex: 2;">
+                        <input type="text" value="${trans[key].replace(/"/g, '&quot;')}" onchange="updateTranslation('${lang}', '${key}', this.value)" style="padding: 6px; font-size: 12px;">
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function updateTranslation(lang, key, value) {
+            translationsData[lang][key] = value;
+        }
+
+        async function saveTranslations() {
+            await fetch('/api/translations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(translationsData)
+            });
+            const msg = document.getElementById('translationsMsg');
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        }
+
+        function renderCameras() {
+            const container = document.getElementById('camerasList');
+            container.innerHTML = '';
+            
+            camerasData.forEach((cam, index) => {
+                const div = document.createElement('div');
+                div.className = 'camera-item';
+                div.innerHTML = `
+                    <button class="remove-btn danger" onclick="removeCamera(${index})">Delete</button>
+                    <div class="flex">
+                        <div class="form-group">
+                            <label>ID</label>
+                            <input type="text" value="${cam.id}" onchange="updateCam(${index}, 'id', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" value="${cam.name}" onchange="updateCam(${index}, 'name', this.value)">
+                        </div>
+                    </div>
+                    <div class="flex">
+                        <div class="form-group">
+                            <label>Stream CID / Path</label>
+                            <input type="text" value="${cam._plainCid}" onchange="updateCam(${index}, '_plainCid', this.value)" placeholder="Contoh: cam1">
+                        </div>
+                        <div class="form-group">
+                            <label>Codec/FPS</label>
+                            <input type="text" value="${cam.codec}" onchange="updateCam(${index}, 'codec', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>IP / Info</label>
+                            <input type="text" value="${cam.ip}" onchange="updateCam(${index}, 'ip', this.value)">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateCam(index, field, value) {
+            camerasData[index][field] = value;
+        }
+
+        function addCamera() {
+            camerasData.push({ id: '', name: 'NEW CAMERA', _plainCid: '', codec: 'H.264 | 20 FPS', ip: '0.0.0.0' });
+            renderCameras();
+        }
+
+        function removeCamera(index) {
+            if(confirm('Are you sure you want to delete this camera?')) {
+                camerasData.splice(index, 1);
+                renderCameras();
+            }
+        }
+
+        async function saveSettings() {
+            const payload = {
+                title: document.getElementById('title').value,
+                subtitle: document.getElementById('subtitle').value,
+                accessCode: document.getElementById('accessCode').value,
+                adminAccessCode: document.getElementById('adminAccessCode').value,
+                baseStreamUrl: btoa(document.getElementById('baseStreamUrl').value)
+            };
+            
+            await fetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            
+            const msg = document.getElementById('settingsMsg');
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        }
+
+        async function saveCameras() {
+            const payload = camerasData.map(cam => {
+                return {
+                    id: cam.id,
+                    name: cam.name,
+                    cid: btoa(cam._plainCid || ''),
+                    codec: cam.codec,
+                    ip: cam.ip
+                };
+            });
+            await fetch('/api/cameras', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            
+            const msg = document.getElementById('camerasMsg');
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        }
+
+        function adminLogout() {
+            sessionStorage.removeItem('admin_auth');
+            location.reload();
+        }
+
+        // ==================== UMKM SYSTEM ====================
+        function renderUmkms() {
+            const container = document.getElementById('umkmsList');
+            container.innerHTML = '';
+            
+            umkmsData.forEach((umkm, index) => {
+                const div = document.createElement('div');
+                div.className = 'camera-item';
+                div.innerHTML = `
+                    <button class="remove-btn danger" onclick="removeUmkm(${index})">Delete</button>
+                    <div class="flex">
+                        <div class="form-group">
+                            <label>Store Name</label>
+                            <input type="text" value="${umkm.name || ''}" onchange="updateUmkm(${index}, 'name', this.value)" placeholder="Nama Warung">
+                        </div>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <input type="text" value="${umkm.category || ''}" onchange="updateUmkm(${index}, 'category', this.value)" placeholder="Makanan Berat">
+                        </div>
+                    </div>
+                    <div class="flex">
+                        <div class="form-group">
+                            <label>Price Range</label>
+                            <input type="text" value="${umkm.price || ''}" onchange="updateUmkm(${index}, 'price', this.value)" placeholder="Mulai Rp 15.000">
+                        </div>
+                        <div class="form-group">
+                            <label>WhatsApp Number</label>
+                            <input type="text" value="${umkm.phone || ''}" onchange="updateUmkm(${index}, 'phone', this.value)" placeholder="6281234567890">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Menu Highlight</label>
+                        <input type="text" value="${umkm.menu || ''}" onchange="updateUmkm(${index}, 'menu', this.value)" placeholder="Bakso, Es Teh, Mie Ayam">
+                    </div>
+                    <div class="form-group">
+                        <label>Image URL</label>
+                        <input type="text" value="${umkm.image || ''}" onchange="updateUmkm(${index}, 'image', this.value)" placeholder="https://...">
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addUmkm() {
+            umkmsData.push({ id: Date.now().toString(), name: '', category: '', price: '', phone: '628', menu: '', image: '' });
+            renderUmkms();
+        }
+
+        function updateUmkm(index, field, value) {
+            umkmsData[index][field] = value;
+        }
+
+        function removeUmkm(index) {
+            if(confirm('Delete this UMKM?')) {
+                umkmsData.splice(index, 1);
+                renderUmkms();
+            }
+        }
+
+        async function saveUmkms() {
+            await fetch('/api/umkms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(umkmsData)
+            });
+            const msg = document.getElementById('umkmsMsg');
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 3000);
+        }
+
+        // ==================== DONATIONS SYSTEM ====================
+        function renderDonations() {
+            const container = document.getElementById('donationsList');
+            if (!donationsData || donationsData.length === 0) {
+                container.innerHTML = '<p style="color: #8b949e; text-align: center;">No donations received yet.</p>';
+                return;
+            }
+            
+            let html = '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
+            html += '<tr style="border-bottom: 1px solid #30363d; text-align: left;">';
+            html += '<th style="padding: 10px;">Time</th><th style="padding: 10px;">Name</th><th style="padding: 10px;">Amount</th><th style="padding: 10px;">Message</th></tr>';
+            
+            // Reverse so newest is on top
+            const sorted = [...donationsData].reverse();
+            sorted.forEach(don => {
+                const time = new Date(don.timestamp).toLocaleString('id-ID');
+                html += `<tr style="border-bottom: 1px solid #30363d;">
+                    <td style="padding: 10px; color: #8b949e;">${time}</td>
+                    <td style="padding: 10px; font-weight: bold;">${don.userName}</td>
+                    <td style="padding: 10px; color: #238636;">Rp ${Number(don.amount).toLocaleString('id-ID')}</td>
+                    <td style="padding: 10px;">${don.message}</td>
+                </tr>`;
+            });
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        window.onload = initAuth;
+    </script>
+</body>
+</html>
