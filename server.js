@@ -105,6 +105,72 @@ app.post('/api/donate', (req, res) => {
     res.json({ success: true });
 });
 
+// Endpoint untuk menerima notifikasi otomatis dari Trakteer (Webhook)
+app.post('/api/webhook/trakteer', (req, res) => {
+    try {
+        const payload = req.body;
+        console.log("Menerima Webhook Trakteer:", payload);
+
+        // Ekstrak data dari Trakteer
+        const userName = payload.supporter_name || 'Seseorang';
+        const message = payload.supporter_message || 'Terima kasih dukungannya!';
+        let amount = payload.price || 0;
+        
+        // Jika price kosong, coba hitung dari quantity
+        if (!amount && payload.quantity) {
+            amount = Number(payload.quantity) * 5000; 
+        }
+
+        const donationId = payload.transaction_id || payload.order_id || Date.now().toString();
+
+        const data = readData();
+
+        // Cek apakah sudah pernah diproses
+        if (data.donations.find(d => d.id === donationId)) {
+            return res.json({ success: true, message: 'Already processed' });
+        }
+
+        const donation = { 
+            id: donationId, 
+            userId: 'trakteer_' + Date.now().toString(), 
+            userName: userName, 
+            amount: Number(amount), 
+            message: message, 
+            timestamp: new Date().toISOString() 
+        };
+        data.donations.push(donation);
+        
+        // Tambahkan chat notifikasi
+        data.chats.push({ 
+            id: Date.now().toString() + '_trakteer', 
+            userId: 'system', 
+            userName: '🌟 Trakteer', 
+            message: `Makasih ${userName} udah trakteer Rp ${Number(amount).toLocaleString('id-ID')}! "${message}"`, 
+            timestamp: new Date().toISOString() 
+        });
+
+        // Masukkan ke Leaderboard (cari user atau buat baru)
+        let user = data.users.find(u => u.name.toLowerCase() === userName.toLowerCase());
+        if (!user) {
+            user = { 
+                id: 'trk_' + Date.now().toString(), 
+                name: userName, 
+                phone: 'Trakteer', 
+                password: '-', 
+                totalDonations: 0 
+            };
+            data.users.push(user);
+        }
+        user.totalDonations += Number(amount);
+        
+        writeData(data);
+        res.json({ success: true });
+    } catch (error) {
+        console.error("Error Trakteer Webhook:", error);
+        res.status(500).json({ error: "Internal Server Error" });
+    }
+});
+
 app.post('/api/settings', (req, res) => {
     const data = readData();
     data.settings = { ...data.settings, ...req.body };
