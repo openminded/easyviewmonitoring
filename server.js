@@ -7,6 +7,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const dataFile = process.env.DATA_FILE_PATH 
@@ -16,7 +17,7 @@ const dataFile = process.env.DATA_FILE_PATH
 // Read data
 const readData = () => {
     if (!fs.existsSync(dataFile)) {
-        return { settings: {}, cameras: [], users: [], chats: [], donations: [] };
+        return { settings: {}, cameras: [], users: [], chats: [], donations: [], pendingDonations: [] };
     }
     const rawData = fs.readFileSync(dataFile);
     const data = JSON.parse(rawData);
@@ -24,6 +25,7 @@ const readData = () => {
     if (!data.chats) data.chats = [];
     if (!data.donations) data.donations = [];
     if (!data.umkms) data.umkms = [];
+    if (!data.pendingDonations) data.pendingDonations = [];
     return data;
 };
 
@@ -80,6 +82,68 @@ app.post('/api/chat', (req, res) => {
     res.json({ success: true });
 });
 
+app.post('/api/donate-click', (req, res) => {
+    const data = readData();
+    const { userId, userName } = req.body;
+    if (!userId || !userName) {
+        return res.status(400).json({ error: "Missing userId or userName" });
+    }
+    
+    // Purge pending donations older than 15 minutes
+    const now = Date.now();
+    data.pendingDonations = data.pendingDonations.filter(p => now - p.timestamp < 15 * 60 * 1000);
+    
+    // Add new pending donation click
+    data.pendingDonations.push({
+        userId,
+        userName,
+        timestamp: now
+    });
+    
+    writeData(data);
+    res.json({ success: true });
+});
+
+app.get('/api/profile', (req, res) => {
+    const data = readData();
+    const { userId } = req.query;
+    const user = data.users.find(u => u.id === userId);
+    if (!user) {
+        return res.status(404).json({ error: "Pengguna tidak ditemukan!" });
+    }
+    res.json({ id: user.id, name: user.name, phone: user.phone, password: user.password });
+});
+
+app.post('/api/profile/update', (req, res) => {
+    const data = readData();
+    const { userId, name, phone, password } = req.body;
+    
+    if (!userId || !name || !phone) {
+        return res.status(400).json({ error: "Data tidak lengkap!" });
+    }
+    
+    const userIndex = data.users.findIndex(u => u.id === userId);
+    if (userIndex === -1) {
+        return res.status(404).json({ error: "Pengguna tidak ditemukan!" });
+    }
+    
+    // Check if phone number is registered by another user
+    const existingUser = data.users.find(u => u.phone === phone && u.id !== userId);
+    if (existingUser) {
+        return res.status(400).json({ error: "Nomor HP sudah terdaftar oleh pengguna lain!" });
+    }
+    
+    // Update user info
+    data.users[userIndex].name = name;
+    data.users[userIndex].phone = phone;
+    if (password && password.trim() !== '') {
+        data.users[userIndex].password = password;
+    }
+    
+    writeData(data);
+    res.json({ success: true, user: { id: userId, name: name } });
+});
+
 app.post('/api/donate', (req, res) => {
     const data = readData();
     const { userId, userName, amount, message } = req.body;
@@ -105,23 +169,118 @@ app.post('/api/donate', (req, res) => {
     res.json({ success: true });
 });
 
+// Middleware to read raw body if express.json/urlencoded didn't parse it
+const rawBodyParser = (req, res, next) => {
+    if (req.body && Object.keys(req.body).length > 0) {
+        return next();
+    }
+    let data = '';
+    req.on('data', chunk => {
+        data += chunk;
+    });
+    req.on('end', () => {
+        if (data) {
+            try {
+                req.body = JSON.parse(data);
+            } catch (e) {
+                try {
+                    const params = new URLSearchParams(data);
+                    const parsed = {};
+                    for (const [key, value] of params.entries()) {
+                        parsed[key] = value;
+                    }
+                    req.body = parsed;
+                } catch (err) {
+                    req.body = data;
+                }
+            }
+        }
+        next();
+    });
+};
+
 // Endpoint untuk menerima notifikasi otomatis dari Trakteer (Webhook)
-app.post('/api/webhook/trakteer', (req, res) => {
+app.post('/api/webhook/trakteer', rawBodyParser, (req, res) => {
     try {
-        const payload = req.body;
+        let payload = req.body;
         console.log("Menerima Webhook Trakteer:", payload);
 
-        // Ekstrak data dari Trakteer
-        const userName = payload.supporter_name || 'Seseorang';
-        const message = payload.supporter_message || 'Terima kasih dukungannya!';
-        let amount = payload.price || 0;
+        // Simpan payload mentah ke file debug log
+        try {
+            const debugFile = path.join(__dirname, 'trakteer_webhook_debug.json');
+            let logData = [];
+            if (fs.existsSync(debugFile)) {
+                logData = JSON.parse(fs.readFileSync(debugFile, 'utf8') || '[]');
+            }
+            logData.push({
+                timestamp: new Date().toISOString(),
+                headers: req.headers,
+                body: req.body
+            });
+            if (logData.length > 20) logData.shift(); // Batasi 20 request terakhir
+            fs.writeFileSync(debugFile, JSON.stringify(logData, null, 2));
+        } catch (logErr) {
+            console.error("Gagal menyimpan debug log Trakteer:", logErr);
+        }
+
+        // Verifikasi token keamanan (X-Webhook-Token)
+        const expectedToken = process.env.TRAKTEER_WEBHOOK_TOKEN
+            ? process.env.TRAKTEER_WEBHOOK_TOKEN.trim().replace(/^["']|["']$/g, '')
+            : null;
+        if (expectedToken) {
+            const receivedToken = req.headers['x-webhook-token']
+                ? req.headers['x-webhook-token'].trim().replace(/^["']|["']$/g, '')
+                : null;
+            if (receivedToken !== expectedToken) {
+                console.warn("Permintaan Webhook Trakteer tidak sah. Expected:", expectedToken, "Received:", receivedToken);
+                return res.status(401).json({ error: "Unauthorized: Invalid webhook token" });
+            }
+        }
+
+        // 1. Jika body berupa string, parse ke JSON
+        if (typeof payload === 'string') {
+            try {
+                payload = JSON.parse(payload);
+            } catch (e) {
+                // Abaikan jika bukan JSON
+            }
+        }
+
+        // 2. Jika payload dibungkus dalam field 'payload'
+        if (payload && payload.payload) {
+            let innerPayload = payload.payload;
+            if (typeof innerPayload === 'string') {
+                try {
+                    payload = JSON.parse(innerPayload);
+                } catch (e) {
+                    // Abaikan
+                }
+            } else if (typeof innerPayload === 'object' && innerPayload !== null) {
+                payload = innerPayload;
+            }
+        }
+
+        if (!payload || typeof payload !== 'object') {
+            return res.status(400).json({ error: "Invalid payload format" });
+        }
+
+        // Ekstrak data dari Trakteer dengan fallback key lengkap
+        const userName = payload.supporter_name || payload.name || 'Seseorang';
+        const message = payload.supporter_message || payload.message || 'Terima kasih dukungannya!';
+        
+        let amount = payload.price || payload.amount || payload.net_amount || 0;
         
         // Jika price kosong, coba hitung dari quantity
         if (!amount && payload.quantity) {
             amount = Number(payload.quantity) * 5000; 
         }
 
-        const donationId = payload.transaction_id || payload.order_id || Date.now().toString();
+        let donationId = payload.transaction_id || payload.tr_id || payload.order_id || payload.reference || Date.now().toString();
+
+        // Agar webhook test dari Trakteer (yang ID-nya selalu sama "test-xxx") bisa dijalankan berulang kali
+        if (typeof donationId === 'string' && donationId.startsWith('test-')) {
+            donationId = donationId + '_' + Date.now();
+        }
 
         const data = readData();
 
@@ -130,10 +289,36 @@ app.post('/api/webhook/trakteer', (req, res) => {
             return res.json({ success: true, message: 'Already processed' });
         }
 
+        // Cari pending donation click dalam 15 menit terakhir
+        let finalUserId = 'trakteer_' + Date.now().toString();
+        let finalUserName = userName;
+        
+        const now = Date.now();
+        // Bersihkan data pending yang sudah kedaluwarsa (> 15 menit)
+        data.pendingDonations = data.pendingDonations.filter(p => now - p.timestamp < 15 * 60 * 1000);
+        
+        if (data.pendingDonations.length > 0) {
+            // Coba cari pending yang nama user-nya mirip (case-insensitive) dengan supporter_name dari Trakteer
+            const cleanTrakteerName = String(userName).trim().toLowerCase();
+            let matchedIndex = data.pendingDonations.findIndex(p => p.userName.trim().toLowerCase() === cleanTrakteerName);
+            
+            // Jika tidak ada yang mirip namanya, ambil klik paling lama (FIFO)
+            if (matchedIndex === -1) {
+                matchedIndex = 0;
+            }
+            
+            const matchedPending = data.pendingDonations[matchedIndex];
+            finalUserId = matchedPending.userId;
+            finalUserName = matchedPending.userName;
+            
+            // Hapus dari daftar pending
+            data.pendingDonations.splice(matchedIndex, 1);
+        }
+
         const donation = { 
             id: donationId, 
-            userId: 'trakteer_' + Date.now().toString(), 
-            userName: userName, 
+            userId: finalUserId, 
+            userName: finalUserName, 
             amount: Number(amount), 
             message: message, 
             timestamp: new Date().toISOString() 
@@ -145,23 +330,27 @@ app.post('/api/webhook/trakteer', (req, res) => {
             id: Date.now().toString() + '_trakteer', 
             userId: 'system', 
             userName: '🌟 Trakteer', 
-            message: `Makasih ${userName} udah trakteer Rp ${Number(amount).toLocaleString('id-ID')}! "${message}"`, 
+            message: `Makasih ${finalUserName} udah trakteer Rp ${Number(amount).toLocaleString('id-ID')}! "${message}"`, 
             timestamp: new Date().toISOString() 
         });
 
         // Masukkan ke Leaderboard (cari user atau buat baru)
-        let user = data.users.find(u => u.name.toLowerCase() === userName.toLowerCase());
+        const cleanUserName = String(finalUserName).trim();
+        let user = data.users.find(u => u.id === finalUserId);
+        if (!user) {
+            user = data.users.find(u => u.name && u.name.trim().toLowerCase() === cleanUserName.toLowerCase());
+        }
         if (!user) {
             user = { 
-                id: 'trk_' + Date.now().toString(), 
-                name: userName, 
+                id: finalUserId, 
+                name: cleanUserName, 
                 phone: 'Trakteer', 
                 password: '-', 
                 totalDonations: 0 
             };
             data.users.push(user);
         }
-        user.totalDonations += Number(amount);
+        user.totalDonations = (user.totalDonations || 0) + Number(amount);
         
         writeData(data);
         res.json({ success: true });

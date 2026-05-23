@@ -969,9 +969,32 @@
         }
 
         @media (max-width: 900px) {
-            .app-container { flex-direction: column; height: 100vh; }
-            .sidebar { width: 100%; border-left: none; border-top: 1px solid #30363d; flex: 1; height: auto; min-height: 300px; }
-            .main-content { min-height: unset; height: 50vh; flex: none; }
+            .app-container { 
+                flex-direction: column; 
+                height: auto; 
+                overflow: visible; 
+            }
+            .sidebar { 
+                width: 100%; 
+                border-left: none; 
+                border-top: 1px solid #30363d; 
+                flex: none; 
+                height: auto; 
+                min-height: unset;
+            }
+            .main-content { 
+                min-height: unset; 
+                height: auto; 
+                flex: none; 
+                overflow-y: visible;
+            }
+            .chat-container {
+                height: 400px; /* Beri tinggi tetap agar chat-messages di dalamnya bisa di-scroll */
+            }
+            /* Sembunyikan widget melayang Trakteer di mobile agar tidak bertumpuk */
+            #trbtn-container, .trbtn-container, [id^="trbtn-"], iframe[src*="trakteer.id"] {
+                display: none !important;
+            }
         }
 
         /* LEADERBOARD & CHAT */
@@ -990,6 +1013,26 @@
             overflow-y: auto;
             border-bottom: 1px solid #30363d;
             background: #161b22;
+            transition: max-height 0.3s ease-out, border-bottom 0.3s ease-out;
+        }
+        .leaderboard.collapsed {
+            max-height: 0;
+            border-bottom: none;
+            overflow: hidden;
+        }
+        #lbToggleBtn {
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            transition: all 0.2s;
+        }
+        .sidebar-header:hover #lbToggleBtn {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
         }
         .lb-item {
             display: flex;
@@ -1009,6 +1052,28 @@
             flex-direction: column;
             overflow: hidden;
             background: #0a0b0d;
+            transition: max-height 0.3s ease-out, height 0.3s ease-out, padding 0.3s ease-out;
+        }
+        .chat-container.collapsed {
+            max-height: 0 !important;
+            height: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            overflow: hidden;
+        }
+        #chatToggleBtn {
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            transition: all 0.2s;
+        }
+        .sidebar-header:hover #chatToggleBtn {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
         }
         .chat-messages {
             flex: 1;
@@ -1323,6 +1388,7 @@
                     </div>
                 </div>
 
+                <button class="logout-btn" id="profileBtn" onclick="openProfileModal()" style="display: none; border-color: var(--accent-color); color: var(--accent-color); margin-right: 8px;">👤 Profil</button>
                 <button class="logout-btn" id="logoutBtn" onclick="logout()" data-i18n="logout_btn">🚪 Logout</button>
             </div>
         </header>
@@ -1382,12 +1448,18 @@
 
         <!-- SIDEBAR -->
         <div class="sidebar">
-            <div class="sidebar-header" data-i18n="leaderboard_title">🏆 Top Donatur</div>
+            <div class="sidebar-header" id="leaderboardHeader" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="toggleLeaderboard()">
+                <span data-i18n="leaderboard_title">🏆 Top Donatur</span>
+                <span id="lbToggleBtn">Tutup</span>
+            </div>
             <div class="leaderboard" id="leaderboardList">
                 <div style="padding: 15px; text-align: center; font-size: 12px; color: #8b949e;" data-i18n="leaderboard_empty">Belum ada donatur. Jadilah yang pertama!</div>
             </div>
             
-            <div class="sidebar-header" style="background: #21262d; border-top: 1px solid #30363d;" data-i18n="chat_title">💬 Live Chat</div>
+            <div class="sidebar-header" id="chatHeader" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #21262d; border-top: 1px solid #30363d;" onclick="toggleChat()">
+                <span data-i18n="chat_title">💬 Live Chat</span>
+                <span id="chatToggleBtn">Tutup</span>
+            </div>
             <div class="chat-container">
                 <div class="chat-messages" id="chatMessages">
                     <div class="chat-msg system" data-i18n="chat_welcome">Selamat datang di Live Chat CCTV Monitoring!</div>
@@ -1398,21 +1470,48 @@
                 </form>
             </div>
             
-            <a href="https://trakteer.id/infopusat/tip" target="_blank" class="donate-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #be1e2d; text-decoration: none;">
+            <a href="https://trakteer.id/infopusat/tip" target="_blank" class="donate-btn" style="display: flex; align-items: center; justify-content: center; gap: 10px; background: #be1e2d; text-decoration: none;" onclick="handleDonateClick(event)">
                 <img src="https://trakteer.id/images/mix/coffee.png" alt="Trakteer" style="width: 24px; height: 24px;">
                 <span data-i18n="trakteer_btn">Beri Dukungan</span>
             </a>
         </div>
     </div> <!-- End App Container -->
 
-    <!-- TRAKTEER FLOATING WIDGET -->
-    <script type='text/javascript' src='https://edge-cdn.trakteer.id/js/embed/trbtn.min.js?v=14-05-2025'></script>
-    <script type='text/javascript'>
-        (function(){
-            var trbtnId=trbtn.init('Beri Dukungan','#be1e2d','https://trakteer.id/infopusat/tip','https://trakteer.id/images/mix/coffee.png','40');
-            trbtn.draw(trbtnId);
-        })();
-    </script>
+    <!-- PROFILE MODAL -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-box">
+            <h3 data-i18n="profile_title" style="margin-top: 0; color: var(--accent-color);">👤 Profil Pengguna</h3>
+            <form id="profileForm" onsubmit="handleUpdateProfile(event)">
+                <div class="form-group" style="margin-bottom: 18px;">
+                    <label class="form-label" data-i18n="name_label">👤 Nama Panggilan</label>
+                    <input type="text" id="profileName" class="modal-input" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white;" required autocomplete="off">
+                </div>
+                <div class="form-group" style="margin-bottom: 18px;">
+                    <label class="form-label" data-i18n="phone_label">📱 Nomor HP</label>
+                    <input type="text" id="profilePhone" class="modal-input" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white;" required autocomplete="off">
+                </div>
+                <div class="form-group" style="margin-bottom: 18px;">
+                    <label class="form-label" data-i18n="password_label">🔐 Password Baru (Kosongkan jika tidak ingin diubah)</label>
+                    <div class="input-wrapper" style="position: relative;">
+                        <input type="password" id="profilePassword" class="modal-input" style="width: 100%; padding: 12px 50px 12px 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white;" placeholder="••••••">
+                        <button type="button" class="toggle-visibility" onclick="togglePass('profilePassword', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #8b949e; cursor: pointer;">👁️</button>
+                    </div>
+                </div>
+                
+                <button type="submit" class="modal-btn" data-i18n="save_profile_btn" style="width: 100%; padding: 12px; background: var(--accent-color); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 10px;">💾 Simpan Perubahan</button>
+                <button type="button" class="modal-btn" onclick="closeProfileModal()" style="width: 100%; padding: 12px; background: #30363d; color: white; border: 1px solid #8b949e; border-radius: 8px; font-weight: bold; cursor: pointer;" data-i18n="cancel_btn">Batal</button>
+                
+                <div class="error-message" id="profileErrorMsg" style="margin-top: 10px;">
+                    <span>⚠️</span>
+                    <span id="profileErrorText">Gagal memperbarui profil!</span>
+                </div>
+                <div class="success-message" id="profileSuccessMsg" style="margin-top: 10px;">
+                    <span>✅</span>
+                    <span>Profil berhasil diperbarui!</span>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <script>
         // ==================== CONFIGURATION SYSTEM ====================
@@ -1546,6 +1645,10 @@
                 has_account: "Sudah punya akun? Masuk disini",
                 leaderboard_title: "🏆 Top Donatur",
                 leaderboard_empty: "Belum ada donatur. Jadilah yang pertama!",
+                lb_toggle_show: "Lihat",
+                lb_toggle_hide: "Sembunyikan",
+                chat_toggle_show: "Lihat",
+                chat_toggle_hide: "Tutup",
                 chat_title: "💬 Live Chat",
                 chat_welcome: "Selamat datang di Live Chat CCTV Monitoring!",
                 chat_placeholder: "Ketik pesan...",
@@ -1553,7 +1656,12 @@
                 trakteer_btn: "Beri Dukungan",
                 umkm_title: "🏬 Pusat UMKM & Kuliner Desa",
                 umkm_subtitle: "Dukung usaha lokal! Pesan makanan atau minuman langsung ke penjual via WhatsApp.",
-                wa_btn: "💬 Pesan via WhatsApp"
+                wa_btn: "💬 Pesan via WhatsApp",
+                profile_title: "👤 Profil Pengguna",
+                save_profile_btn: "💾 Simpan Perubahan",
+                cancel_btn: "Batal",
+                profile_success: "Profil berhasil diperbarui!",
+                profile_error: "Gagal memperbarui profil!"
             },
             en: {
                 login_title: "Secure Access",
@@ -1589,6 +1697,10 @@
                 has_account: "Already have an account? Login here",
                 leaderboard_title: "🏆 Top Donators",
                 leaderboard_empty: "No donators yet. Be the first!",
+                lb_toggle_show: "Show",
+                lb_toggle_hide: "Hide",
+                chat_toggle_show: "Show",
+                chat_toggle_hide: "Hide",
                 chat_title: "💬 Live Chat",
                 chat_welcome: "Welcome to CCTV Monitoring Live Chat!",
                 chat_placeholder: "Type a message...",
@@ -1596,7 +1708,12 @@
                 trakteer_btn: "Give Support",
                 umkm_title: "🏬 Village UMKM & Culinary Center",
                 umkm_subtitle: "Support local business! Order directly to the seller via WhatsApp.",
-                wa_btn: "💬 Order via WhatsApp"
+                wa_btn: "💬 Order via WhatsApp",
+                profile_title: "👤 User Profile",
+                save_profile_btn: "💾 Save Changes",
+                cancel_btn: "Cancel",
+                profile_success: "Profile updated successfully!",
+                profile_error: "Failed to update profile!"
             },
             jv: {
                 login_title: "Akses Ingkang Aman",
@@ -1632,6 +1749,10 @@
                 has_account: "Sampun gadhah akun? Mlebet mriki",
                 leaderboard_title: "🏆 Panyumbang Paling Inggil",
                 leaderboard_empty: "Dereng wonten panyumbang. Dadosa sing pertama!",
+                lb_toggle_show: "Lihat",
+                lb_toggle_hide: "Tutup",
+                chat_toggle_show: "Lihat",
+                chat_toggle_hide: "Tutup",
                 chat_title: "💬 Obrolan Langsung",
                 chat_welcome: "Sugeng rawuh ing Obrolan Langsung CCTV!",
                 chat_placeholder: "Ketik pesen...",
@@ -1639,7 +1760,12 @@
                 trakteer_btn: "Paringi Panyengkuyung",
                 umkm_title: "🏬 Pusat UMKM & Kuliner Desa",
                 umkm_subtitle: "Sengkuyung usaha lokal! Pesen langsung dhateng tiyang sadeyan via WhatsApp.",
-                wa_btn: "💬 Pesen via WhatsApp"
+                wa_btn: "💬 Pesen via WhatsApp",
+                profile_title: "👤 Profil Panganggo",
+                save_profile_btn: "💾 Simpen Owahan",
+                cancel_btn: "Batal",
+                profile_success: "Profil kasil dianyari!",
+                profile_error: "Gagal nganyari profil!"
             }
         };
 
@@ -1681,6 +1807,8 @@
                 const key = element.getAttribute('data-i18n-placeholder');
                 if (trans[key]) element.placeholder = trans[key];
             });
+            updateLbToggleBtnText();
+            updateChatToggleBtnText();
         }
 
         function updateLanguageUI(lang) {
@@ -2072,9 +2200,44 @@
             btn.textContent = input.type === 'password' ? '👁️' : '🙈';
         }
 
+        function toggleLeaderboard() {
+            const lbContainer = document.getElementById('leaderboardList');
+            const isCollapsed = lbContainer.classList.toggle('collapsed');
+            updateLbToggleBtnText(isCollapsed);
+        }
+
+        function updateLbToggleBtnText(isCollapsed) {
+            if (isCollapsed === undefined) {
+                const lbContainer = document.getElementById('leaderboardList');
+                isCollapsed = lbContainer ? lbContainer.classList.contains('collapsed') : false;
+            }
+            const btn = document.getElementById('lbToggleBtn');
+            if (btn) {
+                btn.textContent = isCollapsed ? getTranslation('lb_toggle_show') : getTranslation('lb_toggle_hide');
+            }
+        }
+
+        function toggleChat() {
+            const chatContainer = document.querySelector('.chat-container');
+            const isCollapsed = chatContainer.classList.toggle('collapsed');
+            updateChatToggleBtnText(isCollapsed);
+        }
+
+        function updateChatToggleBtnText(isCollapsed) {
+            if (isCollapsed === undefined) {
+                const chatContainer = document.querySelector('.chat-container');
+                isCollapsed = chatContainer ? chatContainer.classList.contains('collapsed') : false;
+            }
+            const btn = document.getElementById('chatToggleBtn');
+            if (btn) {
+                btn.textContent = isCollapsed ? getTranslation('chat_toggle_show') : getTranslation('chat_toggle_hide');
+            }
+        }
+
         function grantAccess() {
             loginOverlay.classList.add('hidden');
             appContainer.classList.add('unlocked');
+            document.getElementById('profileBtn').style.display = 'block';
             document.getElementById('logoutBtn').style.display = 'block';
             document.getElementById('logoutBtn').innerHTML = `🚪 Logout (${currentUser.name})`;
             document.getElementById('statusBar').style.display = 'flex';
@@ -2082,6 +2245,9 @@
             
             checkAllCamerasStatus();
             startPolling(); // Start polling chat & leaderboard
+
+            updateLbToggleBtnText();
+            updateChatToggleBtnText();
         }
 
         function logout() {
@@ -2156,6 +2322,76 @@
                 body: JSON.stringify({ userId: currentUser.id, userName: currentUser.name, message })
             });
             pollData(); // instant refresh
+        }
+
+        async function handleDonateClick(e) {
+            if (!currentUser) return;
+            try {
+                await fetch('/api/donate-click', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUser.id, userName: currentUser.name })
+                });
+            } catch (err) {
+                console.error("Error registering donation click:", err);
+            }
+        }
+
+        async function openProfileModal() {
+            if (!currentUser) return;
+            try {
+                const res = await fetch(`/api/profile?userId=${currentUser.id}`);
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById('profileName').value = data.name;
+                    document.getElementById('profilePhone').value = data.phone;
+                    document.getElementById('profilePassword').value = '';
+                    document.getElementById('profileModal').classList.add('active');
+                } else {
+                    alert(data.error || 'Gagal memuat profil');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Koneksi error');
+            }
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').classList.remove('active');
+            document.getElementById('profileErrorMsg').classList.remove('show');
+            document.getElementById('profileSuccessMsg').classList.remove('show');
+        }
+
+        async function handleUpdateProfile(e) {
+            e.preventDefault();
+            const name = document.getElementById('profileName').value.trim();
+            const phone = document.getElementById('profilePhone').value.trim();
+            const password = document.getElementById('profilePassword').value;
+            
+            try {
+                const res = await fetch('/api/profile/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUser.id, name, phone, password })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    currentUser = data.user;
+                    sessionStorage.setItem('noc_user', JSON.stringify(currentUser));
+                    document.getElementById('logoutBtn').innerHTML = `🚪 Logout (${currentUser.name})`;
+                    document.getElementById('profileSuccessMsg').classList.add('show');
+                    document.getElementById('profileErrorMsg').classList.remove('show');
+                    setTimeout(() => {
+                        closeProfileModal();
+                        pollData(); // instant refresh leaderboard/chat
+                    }, 1000);
+                } else {
+                    showError('profileErrorMsg', 'profileErrorText', data.error || 'Gagal memperbarui profil!');
+                }
+            } catch (err) {
+                showError('profileErrorMsg', 'profileErrorText', 'Koneksi error!');
+            }
         }
 
 
