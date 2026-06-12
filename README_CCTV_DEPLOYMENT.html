@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan Replikasi Project CCTV Monitoring</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --text-color: #c9d1d9;
+            --heading-color: #58a6ff;
+            --accent-color: #1f6feb;
+            --border-color: #30363d;
+            --card-bg: #161b22;
+            --code-bg: #1f2428;
+            --alert-bg: rgba(31, 111, 235, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        h1, h2, h3 {
+            color: var(--heading-color);
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+            font-weight: 600;
+        }
+
+        h1 {
+            font-size: 2.2em;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        h2 {
+            font-size: 1.6em;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        h3 {
+            font-size: 1.3em;
+        }
+
+        a {
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        p, li {
+            font-size: 16px;
+        }
+
+        ul, ol {
+            padding-left: 25px;
+            margin-bottom: 1.5em;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        strong {
+            color: #fff;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        code {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: rgba(110, 118, 129, 0.4);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #ff7b72;
+        }
+
+        pre {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            overflow-x: auto;
+            margin: 1.5em 0;
+        }
+
+        pre code {
+            background-color: transparent;
+            padding: 0;
+            color: #e6edf3;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .alert {
+            background-color: var(--alert-bg);
+            border-left: 4px solid var(--accent-color);
+            padding: 15px 20px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+
+        .alert strong {
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid var(--border-color);
+            margin: 40px 0;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 15px;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Panduan Replikasi Project CCTV Monitoring (Server &amp; Client)</h1>
+        
+        <p>Dokumentasi ini menjelaskan langkah-langkah komprehensif untuk membangun ulang sistem pemantauan CCTV (Telaju Network Monitoring) dari awal, mulai dari penarikan stream CCTV di server (backend streaming) hingga pemasangan antarmuka web (client dashboard).</p>
+
+        <div class="card">
+            <h2 style="margin-top: 0;">Arsitektur Sistem</h2>
+            <p>Untuk memastikan tayangan stabil dan tidak membebani PC klien, sistem ini menggunakan arsitektur berikut:</p>
+            <ol>
+                <li><strong>DVR/NVR (Sumber CCTV):</strong> Menghasilkan stream RTSP mentah (biasanya berformat H.265 atau H.264).</li>
+                <li><strong>FFmpeg (via Docker):</strong> Berjalan di latar belakang server untuk menarik (pull) stream RTSP dari DVR, melakukan penyesuaian stabilitas (transcode/copy), dan mendorongnya (push) ke server MediaMTX secara terus menerus (24/7).</li>
+                <li><strong>MediaMTX (Server Streaming):</strong> Menerima stream RTMP dari FFmpeg dan secara otomatis mengubahnya menjadi format WebRTC atau HLS yang ringan dan bisa diputar langsung di browser web tanpa plugin tambahan.</li>
+                <li><strong>Web Client (Node.js/Express):</strong> Aplikasi ini menyediakan antarmuka (dashboard) untuk pengguna menonton CCTV, berinteraksi di live chat, berdonasi, serta menyediakan panel admin (GUI) untuk mengonfigurasi URL setiap kamera.</li>
+            </ol>
+        </div>
+
+        <h2>Tahap 1: Persiapan Server Streaming (Ubuntu Server)</h2>
+        <p>Di tahap ini, kita menyiapkan engine pemrosesan video yang berjalan di server Ubuntu Anda (biasanya diletakkan satu jaringan dengan DVR).</p>
+
+        <h3>1. Install &amp; Jalankan MediaMTX</h3>
+        <p>MediaMTX berfungsi sebagai jembatan pengubah protokol dari RTMP menjadi WebRTC/HLS.</p>
+        <ol>
+            <li>Download versi terbaru dari <a href="https://github.com/bluenviron/mediamtx/releases" target="_blank">repositori resmi MediaMTX GitHub</a>.</li>
+            <li>Ekstrak file dan jalankan binary <code>mediamtx</code> (disarankan dibuatkan service <code>systemd</code> agar otomatis menyala saat server reboot).</li>
+            <li><strong>Penting:</strong> Pastikan port berikut terbuka di Firewall (UFW) atau MikroTik Anda:
+                <ul>
+                    <li><code>1935</code> (Protokol RTMP - Digunakan untuk menerima video masuk dari FFmpeg)</li>
+                    <li><code>8888</code> / <code>8889</code> (WebRTC/HLS API - Digunakan oleh web client untuk menonton video)</li>
+                </ul>
+            </li>
+        </ol>
+
+        <h3>2. Konfigurasi FFmpeg (Menggunakan Docker)</h3>
+        <p>Kita menggunakan FFmpeg di dalam Docker agar rapi dan tidak mengotori sistem utama. Tugasnya menarik RTSP dan "melemparnya" ke MediaMTX.</p>
+        <ul>
+            <li>Pastikan Docker sudah terinstall: <code>sudo apt install docker.io</code></li>
+            <li>Buat satu container untuk setiap kamera. Contoh perintah untuk <strong>Kamera 1</strong>:</li>
+        </ul>
+
+<pre><code>docker run -d --network host --name stream-cam1 --restart unless-stopped jrottenberg/ffmpeg \
+  -stimeout 10000000 \
+  -rtsp_transport udp \
+  -thread_queue_size 1024 \
+  -i "rtsp://[USER_DVR]:[PASS_DVR]@[IP_DVR]:554/user=[USER]&password=[PASS]&channel=1&stream=1.sdp" \
+  -an \
+  -c:v libx264 -preset ultrafast -pix_fmt yuv420p -r 25 -g 50 \
+  -f flv "rtmp://127.0.0.1:1935/live/cam1"</code></pre>
+
+        <div class="alert">
+            <strong>📝 Note</strong>
+            Pada perintah di atas, sesuaikan link <code>-i</code> dengan format RTSP DVR Anda. Bagian akhir URL <code>-f flv "rtmp://127.0.0.1:1935/live/cam1"</code> menandakan bahwa stream ini diberi ID (Path) bernama <code>live/cam1</code>. ID ini harus diingat untuk dikonfigurasi di Web Client nanti.
+        </div>
+
+        <hr>
+
+        <h2>Tahap 2: Persiapan Web Client (Aplikasi Node.js)</h2>
+        <p>Tahap ini adalah memasang aplikasi dashboard (kode sumber yang saat ini sedang kita kembangkan). Aplikasi ini bisa diinstal di server yang sama dengan MediaMTX, ataupun di server Cloud terpisah.</p>
+
+        <h3>1. Persyaratan Sistem</h3>
+        <ul>
+            <li>Node.js (direkomendasikan versi 16 ke atas)</li>
+            <li>NPM (Node Package Manager)</li>
+        </ul>
+
+        <h3>2. Instalasi Aplikasi</h3>
+        <ol>
+            <li>Upload folder source code project ini ke server Anda.</li>
+            <li>Buka terminal, masuk ke folder project tersebut, dan install semua library:
+                <pre><code>npm install</code></pre>
+            </li>
+            <li>(Opsional) Jika ingin mengubah port atau letak database, buat file <code>.env</code> di folder root:
+                <pre><code>PORT=3000
+DATA_FILE_PATH=data.json</code></pre>
+            </li>
+            <li>Jalankan aplikasi menggunakan PM2 agar web terus hidup meskipun terminal ditutup:
+                <pre><code>sudo npm install -g pm2
+pm2 start server.js --name "cctv-web-client"
+pm2 save</code></pre>
+            </li>
+        </ol>
+
+        <hr>
+
+        <h2>Tahap 3: Konfigurasi via Admin Panel</h2>
+        <p>Setelah aplikasi Node.js berjalan, Anda harus menghubungkannya ke MediaMTX agar video bisa muncul di layar.</p>
+
+        <ol>
+            <li>Buka browser dan akses URL Admin Web Client: <code>http://[IP_SERVER_NODEJS]:3000/admin.html</code></li>
+            <li>Masukkan Admin Access Code (Default: <code>admin</code> atau sesuai settingan <code>adminAccessCode</code> di <code>data.json</code>).</li>
+            <li>Pada bagian <strong>Global Settings</strong>, atur Base Stream URL yang mengarah ke IP Server MediaMTX Anda. Karena kita sudah mensupport multi-environment, isilah:
+                <ul>
+                    <li><strong>Base Stream URL (Local):</strong> <code>http://192.168.x.x:8889/</code> <em>(Gunakan IP Lokal server MediaMTX)</em></li>
+                    <li><strong>Base Stream URL (Public):</strong> <code>http://IP_PUBLIK_ATAU_DOMAIN:8889/</code> <em>(Jika diakses dari internet)</em></li>
+                    <li><strong>Base Stream URL (VPN):</strong> <code>http://10.8.0.x:8889/</code> <em>(Jika menggunakan jaringan VPN)</em></li>
+                </ul>
+            </li>
+            <li>Gulir ke bawah pada bagian <strong>Cameras Configuration</strong>.
+                <ul>
+                    <li>Tambahkan Kamera Baru.</li>
+                    <li><strong>Camera Name:</strong> Bebas (misalnya: CAM 1 - PARKIR)</li>
+                    <li><strong>Stream ID:</strong> Isi dengan path ID yang kita buat di FFmpeg tadi, yaitu <code>live/cam1</code>.<br>
+                    <em>(Sistem web akan secara otomatis menggabungkan Base URL dan Stream ID menjadi <code>http://192.168.x.x:8889/live/cam1</code> saat diputar).</em></li>
+                </ul>
+            </li>
+            <li>Klik tombol <strong>Save Settings</strong> dan <strong>Save Cameras</strong>.</li>
+        </ol>
+
+        <hr>
+
+        <h2>Tahap 4: Pengujian &amp; Troubleshooting (Testing)</h2>
+        <ol>
+            <li>Buka halaman utama aplikasi pemantau: <code>http://[IP_SERVER_NODEJS]:3000/</code></li>
+            <li>Masukkan Kode Akses masuk (Default: <code>zxcv</code>).</li>
+            <li>Di kanan atas header (di sebelah logo bahasa), pastikan untuk memilih <strong>Environment Jaringan (🌐)</strong> yang sesuai dengan koneksi internet Anda saat ini (Local/Public/VPN).</li>
+            <li>Klik Play (▶️) pada kamera untuk memulai stream.</li>
+        </ol>
+
+        <div class="alert" style="background-color: rgba(46, 160, 67, 0.1); border-color: #2ea043;">
+            <strong style="color: #2ea043;">💡 Kendala Umum &amp; Solusi</strong>
+            <ul>
+                <li><strong>Video hanya muter (Loading terus):</strong> Cek apakah proses stream FFmpeg di server macet dengan perintah <code>docker logs -f stream-cam1</code>. Jika diam saja, matikan lalu nyalakan ulang DVR Anda.</li>
+                <li><strong>MediaMTX menolak koneksi (Connection Refused):</strong> Pastikan port <code>8888</code> / <code>8889</code> di server Ubuntu Anda terbuka (Cek aturan ufw atau firewall MikroTik).</li>
+                <li><strong>Gagal Login (Kode Akses Salah):</strong> Cek file <code>data.json</code> di server Node.js dan lihat value dari <code>"accessCode"</code>.</li>
+            </ul>
+        </div>
+        
+    </div>
+</body>
+</html>

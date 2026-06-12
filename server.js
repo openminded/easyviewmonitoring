@@ -10,6 +10,31 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/bahlil_idul_adha.png', (req, res) => {
+    res.sendFile('C:\\Users\\zk\\.gemini\\antigravity-ide\\brain\\fa60e8f5-f2a5-4605-a755-edba8821742f\\bahlil_adha_desktop_1779874000226.png');
+});
+
+app.get('/prabowo_rocker.png', (req, res) => {
+    res.sendFile('C:\\Users\\zk\\.gemini\\antigravity-ide\\brain\\fa60e8f5-f2a5-4605-a755-edba8821742f\\prabowo_rocker_desktop_1779874025689.png');
+});
+
+app.get('/bahlil_adha_desktop.png', (req, res) => {
+    res.sendFile('C:\\Users\\zk\\.gemini\\antigravity-ide\\brain\\fa60e8f5-f2a5-4605-a755-edba8821742f\\bahlil_adha_desktop_1779874000226.png');
+});
+
+app.get('/bahlil_adha_mobile.png', (req, res) => {
+    res.sendFile('C:\\Users\\zk\\.gemini\\antigravity-ide\\brain\\fa60e8f5-f2a5-4605-a755-edba8821742f\\bahlil_adha_mobile_1779873190580.png');
+});
+
+app.get('/prabowo_rocker_desktop.png', (req, res) => {
+    res.sendFile('C:\\Users\\zk\\.gemini\\antigravity-ide\\brain\\fa60e8f5-f2a5-4605-a755-edba8821742f\\prabowo_rocker_desktop_1779874025689.png');
+});
+
+app.get('/prabowo_rocker_mobile.png', (req, res) => {
+    res.sendFile('C:\\Users\\zk\\.gemini\\antigravity-ide\\brain\\fa60e8f5-f2a5-4605-a755-edba8821742f\\prabowo_rocker_mobile_1779873221400.png');
+});
+
+
 const dataFile = process.env.DATA_FILE_PATH 
     ? path.resolve(__dirname, process.env.DATA_FILE_PATH) 
     : path.join(__dirname, 'data.json');
@@ -17,7 +42,7 @@ const dataFile = process.env.DATA_FILE_PATH
 // Read data
 const readData = () => {
     if (!fs.existsSync(dataFile)) {
-        return { settings: {}, cameras: [], users: [], chats: [], donations: [], pendingDonations: [] };
+        return { settings: {}, cameras: [], users: [], chats: [], donations: [], pendingDonations: [], umkms: [], banners: [] };
     }
     const rawData = fs.readFileSync(dataFile);
     const data = JSON.parse(rawData);
@@ -25,6 +50,7 @@ const readData = () => {
     if (!data.chats) data.chats = [];
     if (!data.donations) data.donations = [];
     if (!data.umkms) data.umkms = [];
+    if (!data.banners) data.banners = [];
     if (!data.pendingDonations) data.pendingDonations = [];
     return data;
 };
@@ -46,17 +72,21 @@ app.get('/api/data', (req, res) => {
         chats: data.chats.slice(-50), // Send last 50 chats
         leaderboard: safeUsers.sort((a, b) => b.totalDonations - a.totalDonations).slice(0, 10), // Top 10
         umkms: data.umkms,
-        donations: data.donations
+        donations: data.donations,
+        banners: data.banners || []
     });
 });
 
 app.post('/api/register', (req, res) => {
     const data = readData();
+    if (data.settings && data.settings.hideRegistration) {
+        return res.status(403).json({ error: "Pendaftaran pengguna baru sedang dinonaktifkan!" });
+    }
     const { name, phone, password } = req.body;
     if (data.users.find(u => u.phone === phone)) {
         return res.status(400).json({ error: "Nomor HP sudah terdaftar!" });
     }
-    const newUser = { id: Date.now().toString(), name, phone, password, totalDonations: 0 };
+    const newUser = { id: Date.now().toString(), name, phone, password, totalDonations: 0, lastLogin: new Date().toISOString() };
     data.users.push(newUser);
     writeData(data);
     res.json({ success: true, user: { id: newUser.id, name: newUser.name } });
@@ -69,6 +99,8 @@ app.post('/api/login', (req, res) => {
     if (!user) {
         return res.status(401).json({ error: "Nomor HP atau Password salah!" });
     }
+    user.lastLogin = new Date().toISOString();
+    writeData(data);
     res.json({ success: true, user: { id: user.id, name: user.name } });
 });
 
@@ -112,6 +144,18 @@ app.get('/api/profile', (req, res) => {
         return res.status(404).json({ error: "Pengguna tidak ditemukan!" });
     }
     res.json({ id: user.id, name: user.name, phone: user.phone, password: user.password });
+});
+
+app.get('/api/admin/users', (req, res) => {
+    const data = readData();
+    const safeUsers = data.users.map(u => ({
+        id: u.id,
+        name: u.name,
+        phone: u.phone,
+        totalDonations: u.totalDonations || 0,
+        lastLogin: u.lastLogin || null
+    }));
+    res.json(safeUsers);
 });
 
 app.post('/api/profile/update', (req, res) => {
@@ -384,6 +428,13 @@ app.post('/api/umkms', (req, res) => {
 app.post('/api/translations', (req, res) => {
     const data = readData();
     data.translations = req.body;
+    writeData(data);
+    res.json({ success: true });
+});
+
+app.post('/api/banners', (req, res) => {
+    const data = readData();
+    data.banners = req.body;
     writeData(data);
     res.json({ success: true });
 });

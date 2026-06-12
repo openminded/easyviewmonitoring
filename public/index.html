@@ -1161,10 +1161,13 @@
         /* UMKM KULINER SECTION */
         .umkm-section {
             padding: 20px;
-            margin: 20px;
+            width: calc(100% - 24px);
+            max-width: 1800px;
+            margin: 20px auto;
             background: rgba(22, 27, 34, 0.6);
             border-radius: 15px;
             border: 1px solid #30363d;
+            box-sizing: border-box;
         }
         .umkm-header h3 {
             margin: 0 0 5px 0;
@@ -1244,6 +1247,158 @@
         .wa-btn:hover {
             background: #128C7E;
         }
+
+        /* SPONSOR BANNER SLIDER */
+        .sponsor-banner-slider {
+            position: relative;
+            width: calc(100% - 24px);
+            max-width: 1800px;
+            height: 150px;
+            margin: 12px auto;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #30363d;
+            background: #161b22;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        .sponsor-slides {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        .sponsor-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0 40px;
+            box-sizing: border-box;
+            cursor: default;
+            background: #161b22;
+        }
+        .sponsor-slide.clickable {
+            cursor: pointer;
+        }
+        .sponsor-slide.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 2;
+        }
+        .sponsor-image-wrapper {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            z-index: 1;
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .sponsor-image-wrapper.mobile-image {
+            display: none;
+        }
+        .sponsor-image-wrapper.desktop-image {
+            display: block;
+        }
+        .sponsor-slide:hover .sponsor-image-wrapper {
+            transform: scale(1.04);
+        }
+
+        .sponsor-content {
+            position: relative;
+            z-index: 3;
+            max-width: 550px;
+        }
+        .sponsor-badge {
+            display: inline-block;
+            background: var(--accent-color);
+            color: #000;
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .sponsor-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0 0 6px 0;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            line-height: 1.2;
+        }
+        .sponsor-subtitle {
+            font-size: 13px;
+            color: #8b949e;
+            margin: 0;
+            line-height: 1.4;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        .sponsor-dots {
+            position: absolute;
+            bottom: 12px;
+            right: 20px;
+            display: flex;
+            gap: 6px;
+            z-index: 10;
+        }
+        .sponsor-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sponsor-dot.active {
+            background: var(--accent-color);
+            transform: scale(1.2);
+        }
+        @media (max-width: 600px) {
+            .sponsor-banner-slider {
+                height: 110px;
+                width: calc(100% - 16px);
+                margin: 8px auto;
+            }
+            .sponsor-slide {
+                padding: 0 15px;
+            }
+            .sponsor-image-wrapper {
+                width: 100%;
+            }
+            .sponsor-image-wrapper.mobile-image {
+                display: block;
+            }
+            .sponsor-image-wrapper.desktop-image {
+                display: none;
+            }
+            .sponsor-content {
+                max-width: 55%;
+            }
+            .sponsor-title {
+                font-size: 13px;
+            }
+            .sponsor-subtitle {
+                font-size: 10px;
+            }
+            .umkm-section {
+                width: calc(100% - 16px);
+                margin: 8px auto;
+                padding: 15px;
+            }
+        }
     </style>
 </head>
 <body oncontextmenu="return false;">
@@ -1274,7 +1429,7 @@
                 </div>
                 
                 <button type="submit" class="login-btn" id="loginBtn" data-i18n="login_btn_text">🔓 MASUK</button>
-                <a class="auth-toggle-link" onclick="switchAuth('register')" data-i18n="no_account">Belum punya akun? Daftar disini</a>
+                <a class="auth-toggle-link" id="registerToggleLink" onclick="switchAuth('register')" data-i18n="no_account">Belum punya akun? Daftar disini</a>
                 
                 <div class="error-message" id="loginErrorMsg">
                     <span>⚠️</span>
@@ -1364,6 +1519,24 @@
             <div class="header-actions">
                 <div class="timestamp" id="clock">--:--:--</div>
                 
+                <div class="language-toggle" id="envToggle">
+                    <button type="button" class="lang-dropdown-btn" onclick="toggleLangMenu('envToggle')">
+                        <span class="lang-flag">🌐</span>
+                        <span id="currentEnvName">Public</span>
+                    </button>
+                    <div class="lang-menu">
+                        <button type="button" class="lang-option" data-env="local" onclick="changeEnvironment('local')">
+                            <span class="lang-name">Local Network</span>
+                        </button>
+                        <button type="button" class="lang-option selected" data-env="public" onclick="changeEnvironment('public')">
+                            <span class="lang-name">Public (Internet)</span>
+                        </button>
+                        <button type="button" class="lang-option" data-env="vpn" onclick="changeEnvironment('vpn')">
+                            <span class="lang-name">VPN Access</span>
+                        </button>
+                    </div>
+                </div>
+
                 <div class="language-toggle" id="mainLangToggle">
                     <button type="button" class="lang-dropdown-btn" onclick="toggleLangMenu('mainLangToggle')">
                         <span class="lang-flag" id="mainCurrentFlag">🇮🇩</span>
@@ -1392,6 +1565,12 @@
                 <button class="logout-btn" id="logoutBtn" onclick="logout()" data-i18n="logout_btn">🚪 Logout</button>
             </div>
         </header>
+
+        <!-- SPONSOR BANNER SLIDER -->
+        <div class="sponsor-banner-slider" id="sponsorSlider" style="display: none;">
+            <div class="sponsor-slides" id="sponsorSlides"></div>
+            <div class="sponsor-dots" id="sponsorDots"></div>
+        </div>
 
         <!-- STATUS BAR -->
         <div class="status-bar" id="statusBar" style="display: none;">
@@ -1444,6 +1623,22 @@
                 <!-- Dynamic UMKM cards will be appended here -->
             </div>
         </div>
+
+        <!-- SECOND SPONSOR BANNER SLIDER -->
+        <div class="sponsor-banner-slider" id="sponsorSliderSecondary" style="display: none; margin-top: 30px; margin-bottom: 0; border-radius: 12px 12px 0 0; border-bottom: none;">
+            <div class="sponsor-slides" id="sponsorSlidesSecondary"></div>
+            <div class="sponsor-dots" id="sponsorDotsSecondary"></div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer style="margin-top: 0; padding: 25px 20px; text-align: center; border-top: 1px solid #30363d; background: #161b22; border-radius: 0 0 12px 12px;">
+            <p style="font-size: 13px; color: #8b949e; margin-bottom: 15px; font-weight: 500;">Ingin mempromosikan bisnis Anda di sini? Pasang sponsor banner Anda sekarang!</p>
+            <a href="https://wa.me/6282288993664?text=Halo%20Admin%2C%20saya%20tertarik%20untuk%20pasang%20sponsor%20banner%20di%20monitoring%20CCTV" 
+               target="_blank" 
+               style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, var(--accent-color), #1f6feb); color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 700; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(88, 166, 255, 0.25); border: none; cursor: pointer;">
+               📢 Jadi Sponsor
+            </a>
+        </footer>
         </div> <!-- End Main Content -->
 
         <!-- SIDEBAR -->
@@ -1503,11 +1698,11 @@
                 
                 <div class="error-message" id="profileErrorMsg" style="margin-top: 10px;">
                     <span>⚠️</span>
-                    <span id="profileErrorText">Gagal memperbarui profil!</span>
+                    <span id="profileErrorText" data-i18n="profile_error">Gagal memperbarui profil!</span>
                 </div>
                 <div class="success-message" id="profileSuccessMsg" style="margin-top: 10px;">
                     <span>✅</span>
-                    <span>Profil berhasil diperbarui!</span>
+                    <span data-i18n="profile_success">Profil berhasil diperbarui!</span>
                 </div>
             </form>
         </div>
@@ -1516,8 +1711,35 @@
     <script>
         // ==================== CONFIGURATION SYSTEM ====================
         let baseStreamUrl = '';
+        let envUrls = { local: '', public: '', vpn: '' };
+        let currentEnv = localStorage.getItem('selectedEnv') || 'public';
         let _0xkey = '';
         let showOfflineCameras = false;
+
+        function changeEnvironment(env, reload = true) {
+            currentEnv = env;
+            localStorage.setItem('selectedEnv', env);
+            
+            baseStreamUrl = envUrls[env] || envUrls.public || envUrls.local || envUrls.vpn || '';
+            
+            const names = { local: 'Local', public: 'Public', vpn: 'VPN' };
+            const envNameEl = document.getElementById('currentEnvName');
+            if(envNameEl) envNameEl.textContent = names[env] || 'Public';
+            
+            document.querySelectorAll('#envToggle .lang-option').forEach(option => {
+                option.classList.remove('selected');
+                if (option.dataset.env === env) option.classList.add('selected');
+            });
+            
+            document.querySelectorAll('.language-toggle').forEach(t => t.classList.remove('active'));
+            
+            if (reload && document.getElementById('appContainer').classList.contains('unlocked')) {
+                stopAllCameras();
+                setTimeout(() => {
+                    checkAllCamerasStatus();
+                }, 500);
+            }
+        }
 
         async function initConfig() {
             try {
@@ -1537,15 +1759,180 @@
                 document.querySelector('[data-i18n="header_title"]').textContent = data.settings.title || 'TELAJU NETWORK MONITORING';
                 document.getElementById('appSubtitle').textContent = data.settings.subtitle || 'Surveillance System | Cluster Langsat Hulu | 16 Cameras';
                 
-                _0xkey = data.settings.accessCode || 'zxcv';
-                if(data.settings.baseStreamUrl) {
-                    baseStreamUrl = atob(data.settings.baseStreamUrl);
+                window.hideRegistrationActive = !!data.settings.hideRegistration;
+                window.videoDelayEnabled = !!data.settings.videoDelayEnabled;
+                window.videoDelaySeconds = parseInt(data.settings.videoDelaySeconds) || 0;
+                
+                const regToggleLink = document.getElementById('registerToggleLink');
+                if (regToggleLink) {
+                    regToggleLink.style.display = window.hideRegistrationActive ? 'none' : 'block';
                 }
                 
+                _0xkey = data.settings.accessCode || 'zxcv';
+                
+                if(data.settings.baseStreamUrlLocal) envUrls.local = atob(data.settings.baseStreamUrlLocal);
+                if(data.settings.baseStreamUrlPublic) envUrls.public = atob(data.settings.baseStreamUrlPublic);
+                if(!envUrls.public && data.settings.baseStreamUrl) envUrls.public = atob(data.settings.baseStreamUrl);
+                if(data.settings.baseStreamUrlVpn) envUrls.vpn = atob(data.settings.baseStreamUrlVpn);
+                
+                changeEnvironment(currentEnv, false);
+                
+                // Apply dynamic banner heights override
+                const primaryDesktop = parseInt(data.settings.primarySliderHeightDesktop) || 150;
+                const primaryMobile = parseInt(data.settings.primarySliderHeightMobile) || 110;
+                const secondaryDesktop = parseInt(data.settings.secondarySliderHeightDesktop) || 150;
+                const secondaryMobile = parseInt(data.settings.secondarySliderHeightMobile) || 110;
+
+                const styleEl = document.createElement('style');
+                styleEl.innerHTML = `
+                    #sponsorSlider { height: ${primaryDesktop}px !important; }
+                    #sponsorSliderSecondary { height: ${secondaryDesktop}px !important; }
+                    @media (max-width: 600px) {
+                        #sponsorSlider { height: ${primaryMobile}px !important; }
+                        #sponsorSliderSecondary { height: ${secondaryMobile}px !important; }
+                    }
+                `;
+                document.head.appendChild(styleEl);
+
                 renderCameraGrid(data.cameras || []);
                 renderUmkmGrid(data.umkms || []);
+                renderSponsorBanners(data.banners || []);
             } catch (err) {
                 console.error("Failed to load config", err);
+            }
+        }
+
+        // ==================== SPONSOR BANNER SLIDER SYSTEM ====================
+        let currentSponsorSlide = 0;
+        let currentSponsorSlideSecondary = 0;
+        let sponsorSlideInterval = null;
+        let sponsorSlideIntervalSecondary = null;
+
+        function renderSponsorBanners(banners) {
+            // Setup list of banners
+            let list = banners;
+            if (!list || list.length === 0) {
+                list = [
+                    {
+                        id: 'default1',
+                        title: 'Space Sponsor Tersedia',
+                        subtitle: 'Hubungi pengelola jaringan untuk memasang iklan usaha Anda di sini!',
+                        image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop',
+                        targetUrl: ''
+                    },
+                    {
+                        id: 'default2',
+                        title: 'Dukung Usaha Lokal Desa Kita',
+                        subtitle: 'Lihat daftar UMKM & Kuliner Desa di bagian bawah untuk memesan langsung.',
+                        image: 'https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?q=80&w=1200&auto=format&fit=crop',
+                        targetUrl: ''
+                    }
+                ];
+            }
+
+            // Render Primary Slider
+            renderSlider('sponsorSlides', 'sponsorDots', 'sponsorSlider', list, 0, 
+                (idx) => currentSponsorSlide = idx, 
+                () => currentSponsorSlide, 
+                (val) => currentSponsorSlide = val, 
+                (interval) => sponsorSlideInterval = interval, 
+                () => sponsorSlideInterval
+            );
+
+            // Render Secondary Slider (Offset by 1 if there's more than 1 banner)
+            const startIndexSecondary = list.length > 1 ? 1 : 0;
+            renderSlider('sponsorSlidesSecondary', 'sponsorDotsSecondary', 'sponsorSliderSecondary', list, startIndexSecondary, 
+                (idx) => currentSponsorSlideSecondary = idx, 
+                () => currentSponsorSlideSecondary, 
+                (val) => currentSponsorSlideSecondary = val, 
+                (interval) => sponsorSlideIntervalSecondary = interval, 
+                () => sponsorSlideIntervalSecondary
+            );
+        }
+
+        function renderSlider(slidesId, dotsId, containerId, list, startIndex, setSlideIndex, getSlideIndex, updateSlideIndex, setIntervalRef, getIntervalRef) {
+            const container = document.getElementById(slidesId);
+            const dotsContainer = document.getElementById(dotsId);
+            const sliderEl = document.getElementById(containerId);
+            if (!container || !dotsContainer) return;
+
+            container.innerHTML = '';
+            dotsContainer.innerHTML = '';
+
+            list.forEach((banner, index) => {
+                const slide = document.createElement('div');
+                slide.className = 'sponsor-slide';
+                if (banner.targetUrl && banner.targetUrl.trim() !== '') {
+                    slide.classList.add('clickable');
+                    slide.onclick = () => window.open(banner.targetUrl, '_blank');
+                }
+                slide.innerHTML = `
+                    <div class="sponsor-content">
+                        <span class="sponsor-badge">Sponsor</span>
+                        <h4 class="sponsor-title">${banner.title}</h4>
+                        <p class="sponsor-subtitle">${banner.subtitle}</p>
+                    </div>
+                    <div class="sponsor-image-wrapper desktop-image" style="background-image: url('${banner.image}'); background-position: ${banner.backgroundPosition || 'center center'}; background-size: ${banner.backgroundSize || 'cover'};"></div>
+                    <div class="sponsor-image-wrapper mobile-image" style="background-image: url('${banner.imageMobile || banner.image}'); background-position: ${banner.backgroundPositionMobile || 'center center'}; background-size: ${banner.backgroundSizeMobile || 'cover'};"></div>
+                `;
+                container.appendChild(slide);
+
+                const dot = document.createElement('div');
+                dot.className = 'sponsor-dot';
+                dot.onclick = (e) => {
+                    e.stopPropagation();
+                    showSlide(index);
+                };
+                dotsContainer.appendChild(dot);
+            });
+
+            function showSlide(index) {
+                const slides = container.querySelectorAll('.sponsor-slide');
+                const dots = dotsContainer.querySelectorAll('.sponsor-dot');
+                if (slides.length === 0) return;
+
+                if (index >= slides.length) index = 0;
+                if (index < 0) index = slides.length - 1;
+
+                slides.forEach((slide, idx) => {
+                    slide.classList.remove('active');
+                    if (idx === index) slide.classList.add('active');
+                });
+
+                dots.forEach((dot, idx) => {
+                    dot.classList.remove('active');
+                    if (idx === index) dot.classList.add('active');
+                });
+
+                updateSlideIndex(index);
+            }
+
+            function startInterval() {
+                stopInterval();
+                const interval = setInterval(() => {
+                    showSlide(getSlideIndex() + 1);
+                }, 5000);
+                setIntervalRef(interval);
+            }
+
+            function stopInterval() {
+                const interval = getIntervalRef();
+                if (interval) {
+                    clearInterval(interval);
+                    setIntervalRef(null);
+                }
+            }
+
+            // Reset slide position
+            showSlide(startIndex);
+
+            // Setup auto slide interval
+            startInterval();
+
+            // Pause on hover
+            if (sliderEl) {
+                sliderEl.onmouseenter = stopInterval;
+                sliderEl.onmouseleave = startInterval;
             }
         }
 
@@ -2027,7 +2414,17 @@
                 button.style.visibility = 'hidden';
 
                 const cid = atob(card.dataset.cid);
-                iframe.src = baseStreamUrl + cid;
+                
+                const playStream = () => {
+                    iframe.src = baseStreamUrl + cid;
+                    delete container.dataset.delayTimeout;
+                };
+
+                if (window.videoDelayEnabled && window.videoDelaySeconds > 0) {
+                    container.dataset.delayTimeout = setTimeout(playStream, window.videoDelaySeconds * 1000);
+                } else {
+                    playStream();
+                }
 
                 iframe.onload = () => {
                     setTimeout(() => {
@@ -2068,6 +2465,13 @@
             const liveBadge = card.querySelector('.live-badge');
             const playButton = container.querySelector('.play-button');
 
+            if (container.dataset.delayTimeout) {
+                clearTimeout(container.dataset.delayTimeout);
+                delete container.dataset.delayTimeout;
+            }
+
+            // Reset onload handler first to prevent about:blank load triggering it
+            iframe.onload = null;
             iframe.src = 'about:blank';
             
             container.classList.remove('playing', 'loading');
@@ -2082,6 +2486,9 @@
             
             playButton.textContent = '▶️';
             playButton.classList.remove('playing');
+            // Ensure playButton is visible and opacity is reset
+            playButton.style.opacity = '';
+            playButton.style.visibility = '';
         }
 
         function playAllCameras() {
@@ -2130,6 +2537,9 @@
         } catch(e) {}
 
         function switchAuth(mode) {
+            if (mode === 'register' && window.hideRegistrationActive) {
+                return;
+            }
             document.getElementById('loginForm').style.display = mode === 'login' ? 'block' : 'none';
             document.getElementById('registerForm').style.display = mode === 'register' ? 'block' : 'none';
             document.querySelector('.login-title').textContent = mode === 'login' ? 'Login' : 'Daftar Akun';
@@ -2242,6 +2652,10 @@
             document.getElementById('logoutBtn').innerHTML = `🚪 Logout (${currentUser.name})`;
             document.getElementById('statusBar').style.display = 'flex';
             document.getElementById('globalControls').style.display = 'flex';
+            const sponsorSlider = document.getElementById('sponsorSlider');
+            if (sponsorSlider) sponsorSlider.style.display = 'block';
+            const sponsorSliderSecondary = document.getElementById('sponsorSliderSecondary');
+            if (sponsorSliderSecondary) sponsorSliderSecondary.style.display = 'block';
             
             checkAllCamerasStatus();
             startPolling(); // Start polling chat & leaderboard
