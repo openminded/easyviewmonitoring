@@ -1708,6 +1708,28 @@
         </div>
     </div>
 
+    <!-- NETWORK SELECTION MODAL -->
+    <div class="modal-overlay" id="networkSelectModal" style="z-index: 10000;">
+        <div class="modal-box" style="max-width: 450px;">
+            <h3 style="margin-top: 0; color: #58a6ff;" data-i18n="network_modal_title">🌐 Pilih Jaringan Akses</h3>
+            <p id="uiModalDesc" style="font-size: 13px; color: #8b949e; margin-bottom: 20px; line-height: 1.5;" data-i18n="network_modal_desc">Silakan pilih jalur akses Anda saat ini. Memilih jalur yang tepat akan memberikan pengalaman menonton yang optimal.</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button type="button" onclick="selectNetworkAndStart('local')" style="background: #238636; border: 1px solid #2ea043; border-radius: 10px; padding: 15px; text-align: left; cursor: pointer; transition: all 0.2s; color: white;">
+                    <div id="uiModalLocalTitle" style="font-weight: bold; font-size: 15px; margin-bottom: 5px;" data-i18n="network_local_title">🏠 Jaringan Lokal (WiFi Rumah)</div>
+                    <div id="uiModalLocalDesc" style="font-size: 12px; opacity: 0.9; font-weight: normal; line-height: 1.4;" data-i18n-html="network_local_desc">Pilih jika Anda sedang terhubung ke WiFi/LAN yang sama dengan CCTV.<br><b>Kelebihan: Kecepatan Real-Time (0 Delay) & Sangat Lancar.</b></div>
+                </button>
+                
+                <button type="button" onclick="selectNetworkAndStart('public')" style="background: #1f6feb; border: 1px solid #388bfd; border-radius: 10px; padding: 15px; text-align: left; cursor: pointer; transition: all 0.2s; color: white;">
+                    <div id="uiModalPublicTitle" style="font-weight: bold; font-size: 15px; margin-bottom: 5px;" data-i18n="network_public_title">🌍 Jaringan Publik (Internet Luar)</div>
+                    <div id="uiModalPublicDesc" style="font-size: 12px; opacity: 0.9; font-weight: normal; line-height: 1.4;" data-i18n-html="network_public_desc">Pilih jika Anda sedang di luar rumah (Paket Data / WiFi lain).<br><b>Catatan: Mungkin ada delay 3-5 detik karena buffering internet.</b></div>
+                </button>
+            </div>
+            
+            <button type="button" onclick="closeNetworkSelectModal()" style="width: 100%; margin-top: 20px; padding: 12px; background: transparent; color: #8b949e; border: 1px solid #30363d; border-radius: 8px; font-weight: bold; cursor: pointer; transition: all 0.2s;" data-i18n="network_prev_btn">Gunakan Pilihan Sebelumnya</button>
+        </div>
+    </div>
+
     <script>
         // ==================== CONFIGURATION SYSTEM ====================
         let baseStreamUrl = '';
@@ -1753,11 +1775,91 @@
                             translations[lang][key] = data.translations[lang][key];
                         }
                     }
-                    updateTranslations(currentLanguage);
                 }
+
+                // Add modal translations with fallback to admin settings
+                const baseTranslations = {
+                    id: {
+                        network_modal_title: '🌐 Pilih Jaringan Akses',
+                        network_modal_desc: data.settings.networkModalDesc || 'Silakan pilih jalur akses Anda saat ini. Memilih jalur yang tepat akan memberikan pengalaman menonton yang optimal.',
+                        network_local_title: data.settings.networkModalLocalTitle || '🏠 Jaringan Lokal (WiFi Rumah)',
+                        network_local_desc: data.settings.networkModalLocalDesc || 'Pilih jika Anda sedang terhubung ke WiFi/LAN yang sama dengan CCTV.<br><b>Kelebihan: Kecepatan Real-Time (0 Delay) & Sangat Lancar.</b>',
+                        network_public_title: data.settings.networkModalPublicTitle || '🌍 Jaringan Publik (Internet Luar)',
+                        network_public_desc: data.settings.networkModalPublicDesc || 'Pilih jika Anda sedang di luar rumah (Paket Data / WiFi lain).<br><b>Catatan: Mungkin ada delay 3-5 detik karena buffering internet.</b>',
+                        network_prev_btn: 'Gunakan Pilihan Sebelumnya'
+                    },
+                    en: {
+                        network_modal_title: '🌐 Select Access Network',
+                        network_modal_desc: 'Please select your current access network. Choosing the right path will provide an optimal viewing experience.',
+                        network_local_title: '🏠 Local Network (Home WiFi)',
+                        network_local_desc: 'Use this if you are connected to the same WiFi/LAN as the CCTV.<br><b>Advantage: Real-Time Speed (0 Delay) & Very Smooth.</b>',
+                        network_public_title: '🌍 Public Network (Internet)',
+                        network_public_desc: 'Use this if you are away from home (Mobile Data / other WiFi).<br><b>Note: There might be a 3-5 seconds delay due to internet buffering.</b>',
+                        network_prev_btn: 'Use Previous Selection'
+                    },
+                    jv: {
+                        network_modal_title: '🌐 Pilih Jaringan Akses',
+                        network_modal_desc: 'Sumangga dipun pilih jalur akses panjenengan sakmenika. Milih jalur ingkang trep badhe maringi pengalaman mirsani ingkang sae.',
+                        network_local_title: '🏠 Jaringan Lokal (WiFi Griya)',
+                        network_local_desc: 'Pilih menawi panjenengan saweg nyambung ing WiFi/LAN ingkang sami kaliyan CCTV.<br><b>Kaluwihan: Kacepetan Real-Time (0 Delay) & Sanget Lancar.</b>',
+                        network_public_title: '🌍 Jaringan Publik (Internet Njawi)',
+                        network_public_desc: 'Pilih menawi panjenengan saweg wonten njawi (Paket Data / WiFi sanes).<br><b>Cathetan: Menawi wonten delay 3-5 detik amargi buffering internet.</b>',
+                        network_prev_btn: 'Ngangge Pilihan Sakderengipun'
+                    }
+                };
+
+                for (const lang in baseTranslations) {
+                    if (!translations[lang]) translations[lang] = {};
+                    for (const key in baseTranslations[lang]) {
+                        if (!translations[lang][key]) {
+                            translations[lang][key] = baseTranslations[lang][key];
+                        }
+                    }
+                }
+                updateTranslations(currentLanguage);
 
                 document.querySelector('[data-i18n="header_title"]').textContent = data.settings.title || 'TELAJU NETWORK MONITORING';
                 document.getElementById('appSubtitle').textContent = data.settings.subtitle || 'Surveillance System | Cluster Langsat Hulu | 16 Cameras';
+                
+                window.localAppIp = data.settings.localAppIp || 'http://192.168.27.200:3100';
+                window.publicAppUrl = data.settings.publicAppUrl || 'https://home.telaju.com';
+                
+                // Network Access Check
+                const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || /^192\.168\./.test(window.location.hostname) || /^10\./.test(window.location.hostname) || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(window.location.hostname);
+                const enablePublicAccess = data.settings.enablePublicAccess !== false;
+                const enableLocalAccess = data.settings.enableLocalAccess !== false;
+                
+                if (!isLocalHost && !enablePublicAccess) {
+                    document.getElementById('loginForm').style.display = 'none';
+                    document.getElementById('registerForm').style.display = 'none';
+                    const rl = document.getElementById('registerToggleLink'); if (rl) rl.style.display = 'none';
+                    const ll = document.getElementById('loginToggleLink'); if (ll) ll.style.display = 'none';
+                    const errorDiv = document.createElement('div');
+                    errorDiv.style.color = '#f85149';
+                    errorDiv.style.marginTop = '20px';
+                    errorDiv.style.padding = '15px';
+                    errorDiv.style.background = 'rgba(248, 81, 73, 0.1)';
+                    errorDiv.style.border = '1px solid #f85149';
+                    errorDiv.style.borderRadius = '8px';
+                    errorDiv.style.fontWeight = 'bold';
+                    errorDiv.textContent = data.settings.publicAccessMsg || 'Anda hanya bisa akses dengan jaringan wifi langsat hulu';
+                    document.querySelector('.login-box').appendChild(errorDiv);
+                } else if (isLocalHost && !enableLocalAccess) {
+                    document.getElementById('loginForm').style.display = 'none';
+                    document.getElementById('registerForm').style.display = 'none';
+                    const rl = document.getElementById('registerToggleLink'); if (rl) rl.style.display = 'none';
+                    const ll = document.getElementById('loginToggleLink'); if (ll) ll.style.display = 'none';
+                    const errorDiv = document.createElement('div');
+                    errorDiv.style.color = '#f85149';
+                    errorDiv.style.marginTop = '20px';
+                    errorDiv.style.padding = '15px';
+                    errorDiv.style.background = 'rgba(248, 81, 73, 0.1)';
+                    errorDiv.style.border = '1px solid #f85149';
+                    errorDiv.style.borderRadius = '8px';
+                    errorDiv.style.fontWeight = 'bold';
+                    errorDiv.textContent = data.settings.localAccessMsg || 'Akses lokal dinonaktifkan.';
+                    document.querySelector('.login-box').appendChild(errorDiv);
+                }
                 
                 window.hideRegistrationActive = !!data.settings.hideRegistration;
                 window.videoDelayEnabled = !!data.settings.videoDelayEnabled;
@@ -2006,8 +2108,8 @@
                 error_wrong_code: "Kode salah!",
                 success_access: "Akses diterima! Memuat...",
                 attempts_label: "Percobaan:",
-                logout_btn: "🚪 Logout",
-                live_badge: "● LANGSUNG",
+                logout_btn: "🚪 Keluar",
+                live_badge: "● LIVE",
                 paused_badge: "⏸ DIJEDA",
                 offline_badge: "● OFFLINE",
                 checking_badge: "⏳ MEMERIKSA...",
@@ -2020,16 +2122,16 @@
                 online_label: "Online:",
                 offline_label: "Offline:",
                 show_offline_label: "Tampilkan Offline",
-                refresh_btn: "Refresh Status",
+                refresh_btn: "Perbarui Status",
                 no_cameras_online: "Tidak Ada Kamera Online",
                 no_cameras_subtext: "Semua kamera sedang offline atau tidak tersedia",
                 phone_label: "📱 Nomor HP",
-                password_label: "🔐 Password",
+                password_label: "🔐 Kata Sandi",
                 login_btn_text: "🔓 MASUK",
-                no_account: "Belum punya akun? Daftar disini",
+                no_account: "Belum punya akun? Daftar di sini",
                 name_label: "👤 Nama Panggilan",
                 register_btn_text: "📝 DAFTAR",
-                has_account: "Sudah punya akun? Masuk disini",
+                has_account: "Sudah punya akun? Masuk di sini",
                 leaderboard_title: "🏆 Top Donatur",
                 leaderboard_empty: "Belum ada donatur. Jadilah yang pertama!",
                 lb_toggle_show: "Lihat",
@@ -2040,7 +2142,7 @@
                 chat_welcome: "Selamat datang di Live Chat CCTV Monitoring!",
                 chat_placeholder: "Ketik pesan...",
                 chat_send: "Kirim",
-                trakteer_btn: "Beri Dukungan",
+                trakteer_btn: "Berikan Dukungan",
                 umkm_title: "🏬 Pusat UMKM & Kuliner Desa",
                 umkm_subtitle: "Dukung usaha lokal! Pesan makanan atau minuman langsung ke penjual via WhatsApp.",
                 wa_btn: "💬 Pesan via WhatsApp",
@@ -2055,7 +2157,7 @@
                 login_subtitle: "Enter access code to continue",
                 access_code_label: "🔐 Access Code",
                 login_btn: "🔓 Unlock Access",
-                error_wrong_code: "Wrong code!",
+                error_wrong_code: "Incorrect code!",
                 success_access: "Access granted! Loading...",
                 attempts_label: "Attempts:",
                 logout_btn: "🚪 Logout",
@@ -2082,8 +2184,8 @@
                 name_label: "👤 Nickname",
                 register_btn_text: "📝 REGISTER",
                 has_account: "Already have an account? Login here",
-                leaderboard_title: "🏆 Top Donators",
-                leaderboard_empty: "No donators yet. Be the first!",
+                leaderboard_title: "🏆 Top Donors",
+                leaderboard_empty: "No donors yet. Be the first!",
                 lb_toggle_show: "Show",
                 lb_toggle_hide: "Hide",
                 chat_toggle_show: "Show",
@@ -2092,9 +2194,9 @@
                 chat_welcome: "Welcome to CCTV Monitoring Live Chat!",
                 chat_placeholder: "Type a message...",
                 chat_send: "Send",
-                trakteer_btn: "Give Support",
-                umkm_title: "🏬 Village UMKM & Culinary Center",
-                umkm_subtitle: "Support local business! Order directly to the seller via WhatsApp.",
+                trakteer_btn: "Support Us",
+                umkm_title: "🏬 Village SMEs & Culinary Center",
+                umkm_subtitle: "Support local businesses! Order directly from sellers via WhatsApp.",
                 wa_btn: "💬 Order via WhatsApp",
                 profile_title: "👤 User Profile",
                 save_profile_btn: "💾 Save Changes",
@@ -2104,54 +2206,54 @@
             },
             jv: {
                 login_title: "Akses Ingkang Aman",
-                login_subtitle: "Sampunipun mlebetaken kodhe akses kangge nerusake",
-                access_code_label: "🔐 Kodhe Akses",
+                login_subtitle: "Sumangga dipunlebetaken kode akses kangge nerusake",
+                access_code_label: "🔐 Kode Akses",
                 login_btn: "🔓 Buka Akses",
-                error_wrong_code: "Kodhe kalepatan!",
-                success_access: "Akses kawedyar! Badhe dimuat...",
-                attempts_label: "Upaya:",
-                logout_btn: "🚪 Pamit",
-                live_badge: "● LANGSUNG",
-                paused_badge: "⏸ DIJEDAHE",
+                error_wrong_code: "Kode lepat!",
+                success_access: "Akses dipuntampi! Nembe dimuat...",
+                attempts_label: "Cobi:",
+                logout_btn: "🚪 Medal",
+                live_badge: "● LIVE",
+                paused_badge: "⏸ KENDEL",
                 offline_badge: "● OFFLINE",
-                checking_badge: "⏳ NGGOSOK...",
-                locked: "Gekunci",
-                paused_text: "Dijedahe",
+                checking_badge: "⏳ DIPUNPRIKSA...",
+                locked: "Dipunkunci",
+                paused_text: "Dikendelaken",
                 offline_text: "Offline",
-                checking_text: "Nggosok...",
-                play_all_btn: "▶️ Puter Kabeh Online",
-                stop_all_btn: "⏹️ Henti Kabeh",
+                checking_text: "Dipunpriksa...",
+                play_all_btn: "▶️ Puter Sedaya Online",
+                stop_all_btn: "⏹️ Kendelaken Sedaya",
                 online_label: "Online:",
                 offline_label: "Offline:",
-                show_offline_label: "Tampilake Offline",
-                refresh_btn: "Refresh Status",
-                no_cameras_online: "Boten Kamera Online",
-                no_cameras_subtext: "Kabeh kamera offline utawi boten saged dipunwatesi",
+                show_offline_label: "Tampilaken Offline",
+                refresh_btn: "Perbarui Status",
+                no_cameras_online: "Boten Wonten Kamera Online",
+                no_cameras_subtext: "Sedaya kamera nembe offline utawi boten saged dipunakses",
                 phone_label: "📱 Nomer HP",
-                password_label: "🔐 Sandi",
+                password_label: "🔐 Kata Sandi",
                 login_btn_text: "🔓 MLEBET",
                 no_account: "Dereng gadhah akun? Daftar mriki",
-                name_label: "👤 Asma",
+                name_label: "👤 Asma Panggilan",
                 register_btn_text: "📝 DAFTAR",
                 has_account: "Sampun gadhah akun? Mlebet mriki",
-                leaderboard_title: "🏆 Panyumbang Paling Inggil",
-                leaderboard_empty: "Dereng wonten panyumbang. Dadosa sing pertama!",
-                lb_toggle_show: "Lihat",
+                leaderboard_title: "🏆 Top Panyumbang",
+                leaderboard_empty: "Dereng wonten panyumbang. Sumangga dados ingkang sepindah!",
+                lb_toggle_show: "Tingali",
                 lb_toggle_hide: "Tutup",
-                chat_toggle_show: "Lihat",
+                chat_toggle_show: "Tingali",
                 chat_toggle_hide: "Tutup",
                 chat_title: "💬 Obrolan Langsung",
                 chat_welcome: "Sugeng rawuh ing Obrolan Langsung CCTV!",
                 chat_placeholder: "Ketik pesen...",
                 chat_send: "Kirim",
-                trakteer_btn: "Paringi Panyengkuyung",
+                trakteer_btn: "Paring Panyengkuyung",
                 umkm_title: "🏬 Pusat UMKM & Kuliner Desa",
-                umkm_subtitle: "Sengkuyung usaha lokal! Pesen langsung dhateng tiyang sadeyan via WhatsApp.",
+                umkm_subtitle: "Sengkuyung usaha lokal! Pesen langsung dhateng ingkang sade via WhatsApp.",
                 wa_btn: "💬 Pesen via WhatsApp",
-                profile_title: "👤 Profil Panganggo",
-                save_profile_btn: "💾 Simpen Owahan",
+                profile_title: "👤 Profil Pangangge",
+                save_profile_btn: "💾 Simpen Ewah-ewahan",
                 cancel_btn: "Batal",
-                profile_success: "Profil kasil dianyari!",
+                profile_success: "Profil kasil dipunanyari!",
                 profile_error: "Gagal nganyari profil!"
             }
         };
@@ -2189,6 +2291,10 @@
             document.querySelectorAll('[data-i18n]').forEach(element => {
                 const key = element.getAttribute('data-i18n');
                 if (trans[key]) element.textContent = trans[key];
+            });
+            document.querySelectorAll('[data-i18n-html]').forEach(element => {
+                const key = element.getAttribute('data-i18n-html');
+                if (trans[key]) element.innerHTML = trans[key];
             });
             document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
                 const key = element.getAttribute('data-i18n-placeholder');
@@ -2532,7 +2638,7 @@
             const savedUser = sessionStorage.getItem('noc_user');
             if (savedUser) {
                 currentUser = JSON.parse(savedUser);
-                grantAccess();
+                grantAccess(true);
             }
         } catch(e) {}
 
@@ -2562,7 +2668,7 @@
                     currentUser = data.user;
                     sessionStorage.setItem('noc_user', JSON.stringify(currentUser));
                     document.getElementById('loginSuccessMsg').classList.add('show');
-                    setTimeout(grantAccess, 800);
+                    setTimeout(() => grantAccess(false), 800);
                 } else {
                     showError('loginErrorMsg', 'loginErrorText', data.error || 'Login gagal!');
                 }
@@ -2588,7 +2694,7 @@
                     currentUser = data.user;
                     sessionStorage.setItem('noc_user', JSON.stringify(currentUser));
                     document.getElementById('regSuccessMsg').classList.add('show');
-                    setTimeout(grantAccess, 800);
+                    setTimeout(() => grantAccess(false), 800);
                 } else {
                     showError('regErrorMsg', 'regErrorText', data.error || 'Pendaftaran gagal!');
                 }
@@ -2644,7 +2750,7 @@
             }
         }
 
-        function grantAccess() {
+        function grantAccess(isAutoLogin = false) {
             loginOverlay.classList.add('hidden');
             appContainer.classList.add('unlocked');
             document.getElementById('profileBtn').style.display = 'block';
@@ -2657,6 +2763,44 @@
             const sponsorSliderSecondary = document.getElementById('sponsorSliderSecondary');
             if (sponsorSliderSecondary) sponsorSliderSecondary.style.display = 'block';
             
+            if (!isAutoLogin && !sessionStorage.getItem('networkSelectedThisSession')) {
+                document.getElementById('networkSelectModal').classList.add('active');
+            } else {
+                resumeGrantAccess();
+            }
+        }
+
+        function selectNetworkAndStart(env) {
+            sessionStorage.setItem('networkSelectedThisSession', 'true');
+            document.getElementById('networkSelectModal').classList.remove('active');
+            
+            const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || /^192\.168\./.test(window.location.hostname) || /^10\./.test(window.location.hostname) || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(window.location.hostname);
+            
+            if (env === 'local') {
+                if (!isLocalHost && window.localAppIp) {
+                    localStorage.setItem('selectedEnv', 'local');
+                    window.location.href = window.localAppIp;
+                    return;
+                }
+            } else if (env === 'public') {
+                if (isLocalHost && window.publicAppUrl) {
+                    localStorage.setItem('selectedEnv', 'public');
+                    window.location.href = window.publicAppUrl;
+                    return;
+                }
+            }
+            
+            changeEnvironment(env, false);
+            resumeGrantAccess();
+        }
+
+        function closeNetworkSelectModal() {
+            sessionStorage.setItem('networkSelectedThisSession', 'true');
+            document.getElementById('networkSelectModal').classList.remove('active');
+            resumeGrantAccess();
+        }
+
+        function resumeGrantAccess() {
             checkAllCamerasStatus();
             startPolling(); // Start polling chat & leaderboard
 
@@ -2666,6 +2810,7 @@
 
         function logout() {
             sessionStorage.removeItem('noc_user');
+            sessionStorage.removeItem('networkSelectedThisSession');
             location.reload();
         }
 

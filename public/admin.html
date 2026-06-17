@@ -96,6 +96,36 @@
                 <input type="text" id="secondarySliderHeightMobile" placeholder="110">
             </div>
         </div>
+        
+        <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-top: 20px; padding: 10px; background: rgba(88, 166, 255, 0.05); border: 1px solid #30363d; border-radius: 6px;">
+            <input type="checkbox" id="enablePublicAccess" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
+            <label for="enablePublicAccess" style="margin: 0; cursor: pointer; font-size: 14px; user-select: none;">Enable Public Access (Bisa diakses lewat domain/internet)</label>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+            <label>Public Access Block Message</label>
+            <input type="text" id="publicAccessMsg" placeholder="Anda hanya bisa akses dengan jaringan wifi langsat hulu">
+        </div>
+        
+        <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-top: 20px; padding: 10px; background: rgba(88, 166, 255, 0.05); border: 1px solid #30363d; border-radius: 6px;">
+            <input type="checkbox" id="enableLocalAccess" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
+            <label for="enableLocalAccess" style="margin: 0; cursor: pointer; font-size: 14px; user-select: none;">Enable Local Access (Bisa diakses dari jaringan lokal)</label>
+        </div>
+        <div class="form-group" style="margin-top: 10px;">
+            <label>Local Access Block Message</label>
+            <input type="text" id="localAccessMsg" placeholder="Akses lokal dinonaktifkan.">
+        </div>
+
+        <div class="flex" style="gap: 15px; margin-top: 20px; margin-bottom: 20px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Local App IP/URL (Untuk Auto-Redirect)</label>
+                <input type="text" id="localAppIp" placeholder="http://192.168.27.200:3100">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Public App URL (Untuk Auto-Redirect)</label>
+                <input type="text" id="publicAppUrl" placeholder="https://home.telaju.com">
+            </div>
+        </div>
+
         <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-top: 20px; margin-bottom: 20px; padding: 10px; background: rgba(88, 166, 255, 0.05); border: 1px solid #30363d; border-radius: 6px;">
             <input type="checkbox" id="hideRegistration" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
             <label for="hideRegistration" style="margin: 0; cursor: pointer; font-size: 14px; user-select: none;">Hide User Registration (Disable new user signups)</label>
@@ -108,6 +138,33 @@
             <label>Video Delay Duration (Seconds)</label>
             <input type="number" id="videoDelaySeconds" placeholder="30" style="width: 100%; padding: 10px; box-sizing: border-box; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 5px;">
         </div>
+
+        <h3 style="margin-top: 30px; color: #58a6ff;">Network Selection Modal Texts</h3>
+        <div class="form-group">
+            <label>Modal Description Text</label>
+            <textarea id="networkModalDesc" style="width: 100%; padding: 10px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 5px; min-height: 60px;" placeholder="Silakan pilih jalur akses Anda saat ini. Memilih jalur yang tepat akan memberikan pengalaman menonton yang optimal."></textarea>
+        </div>
+        <div class="flex" style="gap: 15px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Local Network Title</label>
+                <input type="text" id="networkModalLocalTitle" placeholder="🏠 Jaringan Lokal (WiFi Rumah)">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Public Network Title</label>
+                <input type="text" id="networkModalPublicTitle" placeholder="🌍 Jaringan Publik (Internet Luar)">
+            </div>
+        </div>
+        <div class="flex" style="gap: 15px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Local Network Description (Gunakan &lt;br&gt; dan &lt;b&gt; untuk format)</label>
+                <textarea id="networkModalLocalDesc" style="width: 100%; padding: 10px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 5px; min-height: 80px;" placeholder="Pilih jika Anda sedang terhubung..."></textarea>
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Public Network Description</label>
+                <textarea id="networkModalPublicDesc" style="width: 100%; padding: 10px; background: #0d1117; border: 1px solid #30363d; color: #fff; border-radius: 5px; min-height: 80px;" placeholder="Pilih jika Anda sedang di luar..."></textarea>
+            </div>
+        </div>
+
         <button onclick="saveSettings()">Save Settings</button>
         <div id="settingsMsg" class="success-msg">Settings saved successfully!</div>
 
@@ -181,16 +238,19 @@
 
         const defaultTranslations = {
             id: {
-                login_title: "Akses Aman", login_subtitle: "Masukkan kode akses untuk melanjutkan", access_code_label: "🔐 Kode Akses", login_btn: "🔓 Buka Akses", error_wrong_code: "Kode salah!", success_access: "Akses diterima! Memuat...", attempts_label: "Percobaan:", logout_btn: "🚪 Logout", live_badge: "● LANGSUNG", paused_badge: "⏸ DIJEDA", offline_badge: "● OFFLINE", checking_badge: "⏳ MEMERIKSA...", locked: "Terkunci", paused_text: "Dijeda", offline_text: "Offline", checking_text: "Memeriksa...", play_all_btn: "▶️ Putar Semua Online", stop_all_btn: "⏹️ Hentikan Semua", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Tampilkan Offline", refresh_btn: "Refresh Status", no_cameras_online: "Tidak Ada Kamera Online", no_cameras_subtext: "Semua kamera sedang offline atau tidak tersedia",
-                phone_label: "📱 Nomor HP", password_label: "🔐 Password", login_btn_text: "🔓 MASUK", no_account: "Belum punya akun? Daftar disini", name_label: "👤 Nama Panggilan", register_btn_text: "📝 DAFTAR", has_account: "Sudah punya akun? Masuk disini", leaderboard_title: "🏆 Top Donatur", leaderboard_empty: "Belum ada donatur. Jadilah yang pertama!", chat_title: "💬 Live Chat", chat_welcome: "Selamat datang di Live Chat CCTV Monitoring!", chat_placeholder: "Ketik pesan...", chat_send: "Kirim", trakteer_btn: "Beri Dukungan", umkm_title: "🏬 Pusat UMKM & Kuliner Desa", umkm_subtitle: "Dukung usaha lokal! Pesan makanan atau minuman langsung ke penjual via WhatsApp.", wa_btn: "💬 Pesan via WhatsApp"
+                login_title: "Akses Aman", login_subtitle: "Masukkan kode akses untuk melanjutkan", access_code_label: "🔐 Kode Akses", login_btn: "🔓 Buka Akses", error_wrong_code: "Kode salah!", success_access: "Akses diterima! Memuat...", attempts_label: "Percobaan:", logout_btn: "🚪 Keluar", live_badge: "● LIVE", paused_badge: "⏸ DIJEDA", offline_badge: "● OFFLINE", checking_badge: "⏳ MEMERIKSA...", locked: "Terkunci", paused_text: "Dijeda", offline_text: "Offline", checking_text: "Memeriksa...", play_all_btn: "▶️ Putar Semua Online", stop_all_btn: "⏹️ Hentikan Semua", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Tampilkan Offline", refresh_btn: "Perbarui Status", no_cameras_online: "Tidak Ada Kamera Online", no_cameras_subtext: "Semua kamera sedang offline atau tidak tersedia",
+                phone_label: "📱 Nomor HP", password_label: "🔐 Kata Sandi", login_btn_text: "🔓 MASUK", no_account: "Belum punya akun? Daftar di sini", name_label: "👤 Nama Panggilan", register_btn_text: "📝 DAFTAR", has_account: "Sudah punya akun? Masuk di sini", leaderboard_title: "🏆 Top Donatur", leaderboard_empty: "Belum ada donatur. Jadilah yang pertama!", lb_toggle_show: "Lihat", lb_toggle_hide: "Sembunyikan", chat_toggle_show: "Lihat", chat_toggle_hide: "Tutup", chat_title: "💬 Live Chat", chat_welcome: "Selamat datang di Live Chat CCTV Monitoring!", chat_placeholder: "Ketik pesan...", chat_send: "Kirim", trakteer_btn: "Berikan Dukungan", umkm_title: "🏬 Pusat UMKM & Kuliner Desa", umkm_subtitle: "Dukung usaha lokal! Pesan makanan atau minuman langsung ke penjual via WhatsApp.", wa_btn: "💬 Pesan via WhatsApp",
+                profile_title: "👤 Profil Pengguna", save_profile_btn: "💾 Simpan Perubahan", cancel_btn: "Batal", profile_success: "Profil berhasil diperbarui!", profile_error: "Gagal memperbarui profil!"
             },
             en: {
-                login_title: "Secure Access", login_subtitle: "Enter access code to continue", access_code_label: "🔐 Access Code", login_btn: "🔓 Unlock Access", error_wrong_code: "Wrong code!", success_access: "Access granted! Loading...", attempts_label: "Attempts:", logout_btn: "🚪 Logout", live_badge: "● LIVE", paused_badge: "⏸ PAUSED", offline_badge: "● OFFLINE", checking_badge: "⏳ CHECKING...", locked: "Locked", paused_text: "Paused", offline_text: "Offline", checking_text: "Checking...", play_all_btn: "▶️ Play All Online", stop_all_btn: "⏹️ Stop All", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Show Offline", refresh_btn: "Refresh Status", no_cameras_online: "No Cameras Online", no_cameras_subtext: "All cameras are currently offline or unavailable",
-                phone_label: "📱 Phone Number", password_label: "🔐 Password", login_btn_text: "🔓 LOGIN", no_account: "Don't have an account? Register here", name_label: "👤 Nickname", register_btn_text: "📝 REGISTER", has_account: "Already have an account? Login here", leaderboard_title: "🏆 Top Donators", leaderboard_empty: "No donators yet. Be the first!", chat_title: "💬 Live Chat", chat_welcome: "Welcome to CCTV Monitoring Live Chat!", chat_placeholder: "Type a message...", chat_send: "Send", trakteer_btn: "Give Support", umkm_title: "🏬 Village UMKM & Culinary Center", umkm_subtitle: "Support local business! Order directly to the seller via WhatsApp.", wa_btn: "💬 Order via WhatsApp"
+                login_title: "Secure Access", login_subtitle: "Enter access code to continue", access_code_label: "🔐 Access Code", login_btn: "🔓 Unlock Access", error_wrong_code: "Incorrect code!", success_access: "Access granted! Loading...", attempts_label: "Attempts:", logout_btn: "🚪 Logout", live_badge: "● LIVE", paused_badge: "⏸ PAUSED", offline_badge: "● OFFLINE", checking_badge: "⏳ CHECKING...", locked: "Locked", paused_text: "Paused", offline_text: "Offline", checking_text: "Checking...", play_all_btn: "▶️ Play All Online", stop_all_btn: "⏹️ Stop All", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Show Offline", refresh_btn: "Refresh Status", no_cameras_online: "No Cameras Online", no_cameras_subtext: "All cameras are currently offline or unavailable",
+                phone_label: "📱 Phone Number", password_label: "🔐 Password", login_btn_text: "🔓 LOGIN", no_account: "Don't have an account? Register here", name_label: "👤 Nickname", register_btn_text: "📝 REGISTER", has_account: "Already have an account? Login here", leaderboard_title: "🏆 Top Donors", leaderboard_empty: "No donors yet. Be the first!", lb_toggle_show: "Show", lb_toggle_hide: "Hide", chat_toggle_show: "Show", chat_toggle_hide: "Hide", chat_title: "💬 Live Chat", chat_welcome: "Welcome to CCTV Monitoring Live Chat!", chat_placeholder: "Type a message...", chat_send: "Send", trakteer_btn: "Support Us", umkm_title: "🏬 Village SMEs & Culinary Center", umkm_subtitle: "Support local businesses! Order directly from sellers via WhatsApp.", wa_btn: "💬 Order via WhatsApp",
+                profile_title: "👤 User Profile", save_profile_btn: "💾 Save Changes", cancel_btn: "Cancel", profile_success: "Profile updated successfully!", profile_error: "Failed to update profile!"
             },
             jv: {
-                login_title: "Akses Ingkang Aman", login_subtitle: "Sampunipun mlebetaken kodhe akses kangge nerusake", access_code_label: "🔐 Kodhe Akses", login_btn: "🔓 Buka Akses", error_wrong_code: "Kodhe kalepatan!", success_access: "Akses kawedyar! Badhe dimuat...", attempts_label: "Upaya:", logout_btn: "🚪 Pamit", live_badge: "● LANGSUNG", paused_badge: "⏸ DIJEDAHE", offline_badge: "● OFFLINE", checking_badge: "⏳ NGGOSOK...", locked: "Gekunci", paused_text: "Dijedahe", offline_text: "Offline", checking_text: "Nggosok...", play_all_btn: "▶️ Puter Kabeh Online", stop_all_btn: "⏹️ Henti Kabeh", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Tampilake Offline", refresh_btn: "Refresh Status", no_cameras_online: "Boten Kamera Online", no_cameras_subtext: "Kabeh kamera offline utawi boten saged dipunwatesi",
-                phone_label: "📱 Nomer HP", password_label: "🔐 Sandi", login_btn_text: "🔓 MLEBET", no_account: "Dereng gadhah akun? Daftar mriki", name_label: "👤 Asma", register_btn_text: "📝 DAFTAR", has_account: "Sampun gadhah akun? Mlebet mriki", leaderboard_title: "🏆 Panyumbang Paling Inggil", leaderboard_empty: "Dereng wonten panyumbang. Dadosa sing pertama!", chat_title: "💬 Obrolan Langsung", chat_welcome: "Sugeng rawuh ing Obrolan Langsung CCTV!", chat_placeholder: "Ketik pesen...", chat_send: "Kirim", trakteer_btn: "Paringi Panyengkuyung", umkm_title: "🏬 Pusat UMKM & Kuliner Desa", umkm_subtitle: "Sengkuyung usaha lokal! Pesen langsung dhateng tiyang sadeyan via WhatsApp.", wa_btn: "💬 Pesen via WhatsApp"
+                login_title: "Akses Ingkang Aman", login_subtitle: "Sumangga dipunlebetaken kode akses kangge nerusake", access_code_label: "🔐 Kode Akses", login_btn: "🔓 Buka Akses", error_wrong_code: "Kode lepat!", success_access: "Akses dipuntampi! Nembe dimuat...", attempts_label: "Cobi:", logout_btn: "🚪 Medal", live_badge: "● LIVE", paused_badge: "⏸ KENDEL", offline_badge: "● OFFLINE", checking_badge: "⏳ DIPUNPRIKSA...", locked: "Dipunkunci", paused_text: "Dikendelaken", offline_text: "Offline", checking_text: "Dipunpriksa...", play_all_btn: "▶️ Puter Sedaya Online", stop_all_btn: "⏹️ Kendelaken Sedaya", online_label: "Online:", offline_label: "Offline:", show_offline_label: "Tampilaken Offline", refresh_btn: "Perbarui Status", no_cameras_online: "Boten Wonten Kamera Online", no_cameras_subtext: "Sedaya kamera nembe offline utawi boten saged dipunakses",
+                phone_label: "📱 Nomer HP", password_label: "🔐 Kata Sandi", login_btn_text: "🔓 MLEBET", no_account: "Dereng gadhah akun? Daftar mriki", name_label: "👤 Asma Panggilan", register_btn_text: "📝 DAFTAR", has_account: "Sampun gadhah akun? Mlebet mriki", leaderboard_title: "🏆 Top Panyumbang", leaderboard_empty: "Dereng wonten panyumbang. Sumangga dados ingkang sepindah!", lb_toggle_show: "Tingali", lb_toggle_hide: "Tutup", chat_toggle_show: "Tingali", chat_toggle_hide: "Tutup", chat_title: "💬 Obrolan Langsung", chat_welcome: "Sugeng rawuh ing Obrolan Langsung CCTV!", chat_placeholder: "Ketik pesen...", chat_send: "Kirim", trakteer_btn: "Paring Panyengkuyung", umkm_title: "🏬 Pusat UMKM & Kuliner Desa", umkm_subtitle: "Sengkuyung usaha lokal! Pesen langsung dhateng ingkang sade via WhatsApp.", wa_btn: "💬 Pesen via WhatsApp",
+                profile_title: "👤 Profil Pangangge", save_profile_btn: "💾 Simpen Ewah-ewahan", cancel_btn: "Batal", profile_success: "Profil kasil dipunanyari!", profile_error: "Gagal nganyari profil!"
             }
         };
 
@@ -237,6 +297,20 @@
             document.getElementById('subtitle').value = data.settings.subtitle || '';
             document.getElementById('accessCode').value = data.settings.accessCode || '';
             document.getElementById('adminAccessCode').value = data.settings.adminAccessCode || 'admin';
+            
+            document.getElementById('enablePublicAccess').checked = data.settings.enablePublicAccess !== false;
+            document.getElementById('publicAccessMsg').value = data.settings.publicAccessMsg || 'Anda hanya bisa akses dengan jaringan wifi langsat hulu';
+            document.getElementById('enableLocalAccess').checked = data.settings.enableLocalAccess !== false;
+            document.getElementById('localAccessMsg').value = data.settings.localAccessMsg || 'Akses lokal dinonaktifkan.';
+            document.getElementById('localAppIp').value = data.settings.localAppIp || 'http://192.168.27.200:3100';
+            document.getElementById('publicAppUrl').value = data.settings.publicAppUrl || 'https://home.telaju.com';
+
+            document.getElementById('networkModalDesc').value = data.settings.networkModalDesc || 'Silakan pilih jalur akses Anda saat ini. Memilih jalur yang tepat akan memberikan pengalaman menonton yang optimal.';
+            document.getElementById('networkModalLocalTitle').value = data.settings.networkModalLocalTitle || '🏠 Jaringan Lokal (WiFi Rumah)';
+            document.getElementById('networkModalLocalDesc').value = data.settings.networkModalLocalDesc || 'Pilih jika Anda sedang terhubung ke WiFi/LAN yang sama dengan CCTV.<br><b>Kelebihan: Kecepatan Real-Time (0 Delay) & Sangat Lancar.</b>';
+            document.getElementById('networkModalPublicTitle').value = data.settings.networkModalPublicTitle || '🌍 Jaringan Publik (Internet Luar)';
+            document.getElementById('networkModalPublicDesc').value = data.settings.networkModalPublicDesc || 'Pilih jika Anda sedang di luar rumah (Paket Data / WiFi lain).<br><b>Catatan: Mungkin ada delay 3-5 detik karena buffering internet.</b>';
+
             document.getElementById('hideRegistration').checked = data.settings.hideRegistration || false;
             
             document.getElementById('videoDelayEnabled').checked = data.settings.videoDelayEnabled || false;
@@ -394,6 +468,20 @@
                 subtitle: document.getElementById('subtitle').value,
                 accessCode: document.getElementById('accessCode').value,
                 adminAccessCode: document.getElementById('adminAccessCode').value,
+                
+                enablePublicAccess: document.getElementById('enablePublicAccess').checked,
+                publicAccessMsg: document.getElementById('publicAccessMsg').value,
+                enableLocalAccess: document.getElementById('enableLocalAccess').checked,
+                localAccessMsg: document.getElementById('localAccessMsg').value,
+                localAppIp: document.getElementById('localAppIp').value,
+                publicAppUrl: document.getElementById('publicAppUrl').value,
+                
+                networkModalDesc: document.getElementById('networkModalDesc').value,
+                networkModalLocalTitle: document.getElementById('networkModalLocalTitle').value,
+                networkModalLocalDesc: document.getElementById('networkModalLocalDesc').value,
+                networkModalPublicTitle: document.getElementById('networkModalPublicTitle').value,
+                networkModalPublicDesc: document.getElementById('networkModalPublicDesc').value,
+                
                 baseStreamUrlLocal: btoa(document.getElementById('baseStreamUrlLocal').value),
                 baseStreamUrlPublic: btoa(document.getElementById('baseStreamUrlPublic').value),
                 baseStreamUrlVpn: btoa(document.getElementById('baseStreamUrlVpn').value),
