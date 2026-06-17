@@ -1,0 +1,32 @@
+# =============================================================================
+# MediaMTX Configuration - Telaju CCTV Monitoring
+# =============================================================================
+# Server streaming yang menerima video dari FFmpeg (mode Publisher/Push)
+# dan menyediakannya ke browser dalam format WebRTC/HLS.
+#
+# PENTING:
+#   - JANGAN tambahkan 'sourceOnDemand' jika menggunakan mode publisher (FFmpeg push)
+#     Ini akan menyebabkan MediaMTX CRASH pada versi terbaru!
+#   - File ini TIDAK perlu di-mount ke container jika menggunakan konfigurasi default.
+#     Hanya mount jika ada kustomisasi khusus.
+#
+# Mode yang didukung:
+#   1. Publisher (default, dipakai saat ini):
+#      FFmpeg mendorong stream RTMP ke MediaMTX → MediaMTX konversi ke WebRTC
+#      Tidak perlu konfigurasi paths kamera di sini.
+#
+#   2. Source Pull (opsional):
+#      MediaMTX sendiri yang menarik RTSP dari DVR (tanpa FFmpeg terpisah).
+#      Contoh konfigurasi:
+#        paths:
+#          cam1:
+#            source: rtsp://user:pass@192.168.1.253:554/cam/realmonitor?channel=1&subtype=0
+#            sourceProtocol: tcp
+#          cam2:
+#            source: rtsp://user:pass@192.168.1.253:554/cam/realmonitor?channel=2&subtype=0
+#            sourceProtocol: tcp
+# =============================================================================
+
+# Konfigurasi default: Terima semua stream yang di-push
+paths:
+  all:

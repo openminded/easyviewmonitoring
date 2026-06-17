@@ -4,7 +4,13 @@ Dokumentasi ini menjelaskan langkah-langkah komprehensif untuk membangun ulang s
 
 ## Arsitektur Sistem
 
-Untuk memastikan tayangan stabil dan tidak membebani PC klien, sistem ini menggunakan arsitektur berikut:
+```
+┌─────────────┐     RTSP      ┌──────────────┐     RTMP       ┌──────────────┐     WebRTC     ┌──────────────┐
+│  DVR / NVR  │ ────────────► │   FFmpeg      │ ─────────────► │  MediaMTX    │ ─────────────► │   Browser    │
+│ (Sumber     │               │  (Docker)     │               │  (Docker)    │               │  (Web App)   │
+│  CCTV)      │               │ 1 per kamera  │               │  1 server    │               │              │
+└─────────────┘               └──────────────┘               └──────────────┘               └──────────────┘
+```
 
 1. **DVR/NVR (Sumber CCTV):** Menghasilkan stream RTSP mentah (biasanya berformat H.265 atau H.264).
 2. **FFmpeg (via Docker):** Berjalan di latar belakang server untuk menarik (pull) stream RTSP dari DVR, melakukan penyesuaian stabilitas (transcode/copy), dan mendorongnya (push) ke server MediaMTX secara terus menerus (24/7).
@@ -13,97 +19,268 @@ Untuk memastikan tayangan stabil dan tidak membebani PC klien, sistem ini menggu
 
 ---
 
-## Tahap 1: Persiapan Server Streaming (Ubuntu Server)
+## Quick Start (Deploy Cepat)
 
-Di tahap ini, kita menyiapkan engine pemrosesan video yang berjalan di server Ubuntu Anda (biasanya diletakkan satu jaringan dengan DVR).
-
-### 1. Install & Jalankan MediaMTX
-MediaMTX berfungsi sebagai jembatan pengubah protokol dari RTMP menjadi WebRTC/HLS.
-
-1. Download versi terbaru dari [repositori resmi MediaMTX GitHub](https://github.com/bluenviron/mediamtx/releases).
-2. Ekstrak file dan jalankan binary `mediamtx` (disarankan dibuatkan service `systemd` agar otomatis menyala saat server reboot).
-3. **Penting:** Pastikan port berikut terbuka di Firewall (UFW) atau MikroTik Anda:
-   - `1935` (Protokol RTMP - Digunakan untuk menerima video masuk dari FFmpeg)
-   - `8888` / `8889` (WebRTC/HLS API - Digunakan oleh web client untuk menonton video)
-
-### 2. Konfigurasi FFmpeg (Menggunakan Docker)
-Kita menggunakan FFmpeg di dalam Docker agar rapi dan tidak mengotori sistem utama. Tugasnya menarik RTSP dan "melemparnya" ke MediaMTX.
-
-- Pastikan Docker sudah terinstall: `sudo apt install docker.io`
-- Buat satu container untuk setiap kamera. Contoh perintah untuk **Kamera 1**:
+Bagi yang ingin langsung deploy tanpa membaca detail, cukup jalankan 3 perintah ini di server:
 
 ```bash
-docker run -d --network host --name stream-cam1 --restart unless-stopped jrottenberg/ffmpeg \
-  -stimeout 10000000 \
-  -rtsp_transport udp \
-  -thread_queue_size 1024 \
-  -i "rtsp://[USER_DVR]:[PASS_DVR]@[IP_DVR]:554/user=[USER]&password=[PASS]&channel=1&stream=1.sdp" \
-  -an \
-  -c:v libx264 -preset ultrafast -pix_fmt yuv420p -r 25 -g 50 \
-  -f flv "rtmp://127.0.0.1:1935/live/cam1"
+# 1. Install dependencies web app
+cd /path/to/easyviewmonitoring
+npm install
+
+# 2. Deploy streaming (interaktif — akan ditanya konfigurasi DVR & jumlah kamera)
+bash scripts/deploy-streaming.sh
+
+# 3. Jalankan web app
+pm2 start server.js --name "cctv-web-client"
 ```
 
-> [!NOTE] 
-> Pada perintah di atas, sesuaikan link `-i` dengan format RTSP DVR Anda. Bagian akhir URL `-f flv "rtmp://127.0.0.1:1935/live/cam1"` menandakan bahwa stream ini diberi ID (Path) bernama `live/cam1`. ID ini harus diingat untuk dikonfigurasi di Web Client nanti.
+Script `deploy-streaming.sh` akan secara **interaktif** menanyakan:
+- IP, username, & password DVR Anda
+- Format RTSP sesuai merk DVR (Generic/Dahua/Hikvision/Custom)
+- **Berapa jumlah kamera** yang ingin di-deploy
+- Nama stream untuk setiap kamera
+
+Lalu script secara otomatis membuat semua container Docker yang diperlukan.
 
 ---
 
-## Tahap 2: Persiapan Web Client (Aplikasi Node.js)
+## Tahap 1: Persyaratan Sistem
 
-Tahap ini adalah memasang aplikasi dashboard (kode sumber yang saat ini sedang kita kembangkan). Aplikasi ini bisa diinstal di server yang sama dengan MediaMTX, ataupun di server Cloud terpisah.
+### Server
+- **OS:** Ubuntu 20.04+ (atau distro Linux lainnya)
+- **Docker:** Wajib terinstall (`sudo apt install docker.io`)
+- **Node.js:** Versi 16+ (`sudo apt install nodejs npm` atau via NVM)
+- **Jaringan:** Server harus satu jaringan dengan DVR/NVR, atau bisa mengakses RTSP DVR
 
-### 1. Persyaratan Sistem
-- Node.js (direkomendasikan versi 16 ke atas)
-- NPM (Node Package Manager)
-
-### 2. Instalasi Aplikasi
-1. Upload folder source code project ini ke server Anda.
-2. Buka terminal, masuk ke folder project tersebut, dan install semua library:
-   ```bash
-   npm install
-   ```
-3. (Opsional) Jika ingin mengubah port atau letak database, buat file `.env` di folder root:
-   ```env
-   PORT=3000
-   DATA_FILE_PATH=data.json
-   ```
-4. Jalankan aplikasi menggunakan PM2 agar web terus hidup meskipun terminal ditutup:
-   ```bash
-   sudo npm install -g pm2
-   pm2 start server.js --name "cctv-web-client"
-   pm2 save
-   ```
+### Port yang Harus Terbuka (Firewall)
+```bash
+sudo ufw allow 1935/tcp    # RTMP (FFmpeg → MediaMTX)
+sudo ufw allow 8889/tcp    # WebRTC (Browser → MediaMTX)
+sudo ufw allow 8888/tcp    # HLS (Browser → MediaMTX)
+sudo ufw allow 3000/tcp    # Web App Node.js
+```
 
 ---
 
-## Tahap 3: Konfigurasi via Admin Panel
+## Tahap 2: Deploy Server Streaming (Otomatis & Interaktif)
 
-Setelah aplikasi Node.js berjalan, Anda harus menghubungkannya ke MediaMTX agar video bisa muncul di layar.
+### Cara 1: Setup Interaktif (Recommended untuk Server Baru)
 
-1. Buka browser dan akses URL Admin Web Client: `http://[IP_SERVER_NODEJS]:3000/admin.html`
-2. Masukkan Admin Access Code (Default: `admin` atau sesuai settingan `adminAccessCode` di `data.json`).
-3. Pada bagian **Global Settings**, atur Base Stream URL yang mengarah ke IP Server MediaMTX Anda. Karena kita sudah mensupport multi-environment, isilah:
-   - **Base Stream URL (Local):** `http://192.168.x.x:8889/` *(Gunakan IP Lokal server MediaMTX)*
-   - **Base Stream URL (Public):** `http://IP_PUBLIK_ATAU_DOMAIN:8889/` *(Jika diakses dari internet)*
-   - **Base Stream URL (VPN):** `http://10.8.0.x:8889/` *(Jika menggunakan jaringan VPN)*
-4. Gulir ke bawah pada bagian **Cameras Configuration**.
-   - Tambahkan Kamera Baru.
-   - **Camera Name:** Bebas (misalnya: CAM 1 - PARKIR)
-   - **Stream ID:** Isi dengan path ID yang kita buat di FFmpeg tadi, yaitu `live/cam1`.
-   *(Sistem web akan secara otomatis menggabungkan Base URL dan Stream ID menjadi `http://192.168.x.x:8889/live/cam1` saat diputar).*
-5. Klik tombol **Save Settings** dan **Save Cameras**.
+```bash
+bash scripts/deploy-streaming.sh
+```
+
+Jika file `.env.streaming` belum ada, script akan otomatis masuk ke **mode setup interaktif**:
+
+```
+═══ Setup Konfigurasi Streaming ═══
+
+── DVR / NVR ──
+  IP Address DVR [192.168.1.253]: 192.168.1.100
+  Port RTSP DVR [554]: 554
+  Username DVR [admin]: admin
+  Password DVR: ********
+
+── Format RTSP ──
+  1) Generic  2) Dahua  3) Hikvision  4) Custom
+  Pilihan [1]: 2
+
+── Kamera ──
+  Berapa jumlah kamera? [4]: 6
+
+  Kamera 1 - Channel DVR [1]: 1
+  Kamera 1 - Nama Stream [cam1]: cam1
+  Kamera 2 - Channel DVR [2]: 2
+  Kamera 2 - Nama Stream [cam2]: cam2
+  ... (otomatis sebanyak jumlah yang dimasukkan)
+
+Lanjutkan deploy? (y/n) [y]: y
+
+─── Step 1: MediaMTX Server ───
+  [OK] cctv-server-v2 berhasil berjalan!
+
+─── Step 2: FFmpeg Stream Cameras ───
+  [CAM 1] cam1 → [OK] Berhasil berjalan!
+  [CAM 2] cam2 → [OK] Berhasil berjalan!
+  ... dst
+
+Deployment selesai! 🎉
+```
+
+Setelah setup, konfigurasi otomatis disimpan ke file `.env.streaming` sehingga deploy berikutnya tidak perlu menjawab pertanyaan lagi.
+
+### Cara 2: Deploy Ulang (Force)
+```bash
+bash scripts/deploy-streaming.sh --force
+```
+Menghapus semua container lama dan membuat ulang dari awal.
+
+### Cara 3: Setup Ulang Konfigurasi
+```bash
+bash scripts/deploy-streaming.sh --setup
+```
+Memaksa masuk ke mode setup interaktif meskipun `.env.streaming` sudah ada.
 
 ---
 
-## Tahap 4: Pengujian & Troubleshooting (Testing)
+## Tahap 3: Deploy Web Client (Aplikasi Node.js)
 
-1. Buka halaman utama aplikasi pemantau: `http://[IP_SERVER_NODEJS]:3000/`
-2. Masukkan Kode Akses masuk (Default: `zxcv`).
-3. Di kanan atas header (di sebelah logo bahasa), pastikan untuk memilih **Environment Jaringan (🌐)** yang sesuai dengan koneksi internet Anda saat ini (Local/Public/VPN).
-4. Klik Play (▶️) pada kamera untuk memulai stream.
+### 1. Instalasi
+```bash
+# Upload folder source code ke server
+cd /www/wwwroot/home.telaju.com/  # atau path Anda
+npm install
+```
+
+### 2. Konfigurasi Environment
+```bash
+cp .env.example .env
+nano .env
+```
+```env
+PORT=3000
+DATA_FILE_PATH=data.json
+```
+
+### 3. Jalankan Aplikasi
+
+**Via aaPanel (Recommended):**
+- Buka aaPanel → Website → Nodejs Project → Add Nodejs Project
+- Pilih folder project, pilih `server.js` sebagai entry point
+
+**Via PM2 (Manual):**
+```bash
+sudo npm install -g pm2
+pm2 start server.js --name "cctv-web-client"
+pm2 save
+pm2 startup  # Agar otomatis start saat server reboot
+```
+
+---
+
+## Tahap 4: Konfigurasi via Admin Panel
+
+1. Buka browser: `http://[IP_SERVER]:3000/admin.html`
+2. Masukkan Admin Access Code (lihat `adminAccessCode` di `data.json`)
+3. Pada bagian **Global Settings**, atur Base Stream URL:
+
+| Field | Nilai | Keterangan |
+|---|---|---|
+| Base Stream URL (Local) | `http://192.168.x.x:8889/` | IP Lokal server MediaMTX |
+| Base Stream URL (Public) | `https://stream.domain.com/` | Untuk akses dari internet |
+| Base Stream URL (VPN) | `http://10.8.0.x:8889/` | Untuk akses via VPN |
+
+4. Pada bagian **Cameras Configuration**:
+   - **Stream CID:** Isi dengan nama stream yang sama dengan di `.env.streaming` (misal: `cam1`)
+   - Sistem otomatis menggabungkan: `Base URL + CID` → `http://192.168.x.x:8889/cam1`
+5. Klik **Save Settings** dan **Save Cameras**
+
+---
+
+## Tahap 5: Manajemen Harian
+
+Script `manage-streams.sh` menyediakan perintah untuk operasi sehari-hari:
+
+| Perintah | Fungsi |
+|---|---|
+| `bash scripts/manage-streams.sh status` | Lihat status semua container |
+| `bash scripts/manage-streams.sh restart` | Restart semua stream |
+| `bash scripts/manage-streams.sh stop` | Hentikan semua stream |
+| `bash scripts/manage-streams.sh start` | Jalankan semua stream |
+| `bash scripts/manage-streams.sh logs cam1` | Lihat log kamera tertentu |
+| `bash scripts/manage-streams.sh logs mediamtx` | Lihat log MediaMTX |
+| `bash scripts/manage-streams.sh cleanup` | Hapus semua container (hati-hati!) |
+| `bash scripts/manage-streams.sh info` | Tampilkan konfigurasi saat ini |
+
+---
+
+## Tahap 6: Auto-Recovery (Watchdog)
+
+Pasang watchdog agar stream otomatis pulih saat jaringan gangguan atau container crash:
+
+```bash
+crontab -e
+```
+
+Tambahkan baris ini:
+```
+* * * * * /bin/bash /www/wwwroot/home.telaju.com/scripts/watchdog-streaming.sh >> /var/log/cctv-watchdog.log 2>&1
+```
+
+> [!NOTE]
+> Watchdog berjalan setiap menit dan otomatis:
+> - Mendeteksi jaringan yang baru pulih → restart semua container
+> - Mendeteksi container yang mati/crash → restart otomatis
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| "Stream not found" | FFmpeg container belum jalan | `bash scripts/manage-streams.sh status` lalu `bash scripts/deploy-streaming.sh` |
+| "502 Bad Gateway" (Cloudflare) | MediaMTX mati/crash | `docker logs cctv-server-v2` lalu `bash scripts/manage-streams.sh restart` |
+| MediaMTX crash loop (Restarting) | `sourceOnDemand` di config | **JANGAN** tambahkan `sourceOnDemand` di mode publisher! |
+| 2 MediaMTX tidak bisa jalan bareng | Port bentrok (8889, 1935) | Hanya boleh 1 MediaMTX per server dengan `--network host` |
+| FFmpeg crash: "Unrecognized option 'stimeout'" | FFmpeg 8.0 menghapus opsi lama | Gunakan `-timeout` (script sudah otomatis) |
+| Video loading terus / buffering | FFmpeg macet atau DVR lambat | `docker restart stream-cam1` atau restart DVR |
+| "Connection Refused" (lokal) | Port 8889 tidak terbuka | `sudo ufw allow 8889/tcp` |
+| Kamera mati-hidup bergantian | FFmpeg timeout / jaringan tidak stabil | Pasang watchdog (Tahap 6) |
+| Login/Daftar tidak bisa di web | Permission `data.json` | `chown www:www data.json` di server |
+| Tombol tidak merespon di web | JavaScript error / cache browser | Buka via Incognito atau hard refresh (Ctrl+Shift+R) |
+
+---
+
+## Struktur File Project
+
+```
+easyviewmonitoring/
+├── .env.example                    # Template konfigurasi web app
+├── .env                            # Konfigurasi web app aktif (JANGAN COMMIT)
+├── .env.streaming.example          # Template konfigurasi streaming (DI-COMMIT)
+├── .env.streaming                  # Konfigurasi streaming aktif (JANGAN COMMIT)
+├── .gitignore                      # Daftar file yang tidak di-commit
+├── server.js                       # Server Node.js (web app)
+├── data.json                       # Database (users, cameras, settings)
+├── mediamtx.yml                    # Referensi konfigurasi MediaMTX
+├── package.json                    # Dependencies Node.js
+├── README_CCTV_DEPLOYMENT.md       # Dokumentasi ini
+├── public/
+│   ├── index.html                  # Halaman utama CCTV monitoring
+│   └── admin.html                  # Panel admin
+└── scripts/
+    ├── deploy-streaming.sh         # Deploy otomatis (interaktif)
+    ├── manage-streams.sh           # Manajemen container harian
+    └── watchdog-streaming.sh       # Auto-recovery (crontab)
+```
+
+> [!CAUTION]
+> **JANGAN COMMIT** file berikut ke Git (berisi kredensial):
+> - `.env.streaming` — kredensial DVR
+> - `.env` — konfigurasi server
+> - `data.json` — data pengguna & password
+
+---
+
+## Catatan Penting
+
+> [!WARNING]
+> **FFmpeg 8.0+ Compatibility:**
+> Opsi `-stimeout` sudah **DIHAPUS** di FFmpeg 8.0 (Docker image `jrottenberg/ffmpeg:latest`).
+> Gunakan `-timeout` sebagai pengganti. Script `deploy-streaming.sh` sudah menangani ini secara otomatis.
+
+> [!WARNING]
+> **MediaMTX sourceOnDemand:**
+> **JANGAN** tambahkan `sourceOnDemand: yes` di `mediamtx.yml` jika menggunakan mode Publisher (FFmpeg push).
+> Ini akan menyebabkan MediaMTX **CRASH** pada versi terbaru!
 
 > [!TIP]
-> **Kendala Umum & Solusi:**
-> - **Video hanya muter (Loading terus):** Cek apakah proses stream FFmpeg di server macet dengan perintah `docker logs -f stream-cam1`. Jika diam saja, matikan lalu nyalakan ulang DVR Anda.
-> - **MediaMTX menolak koneksi (Connection Refused):** Pastikan port `8888` / `8889` di server Ubuntu Anda terbuka (Cek aturan ufw atau firewall MikroTik).
-> - **Gagal Login (Kode Akses Salah):** Cek file `data.json` di server Node.js dan lihat value dari `"accessCode"`.
+> **Deploy ke Server Baru:**
+> Cukup clone/copy project ini ke server baru, lalu jalankan:
+> ```bash
+> npm install
+> bash scripts/deploy-streaming.sh
+> pm2 start server.js --name "cctv-web-client"
+> ```
+> Script akan interaktif menanyakan semua konfigurasi yang diperlukan.

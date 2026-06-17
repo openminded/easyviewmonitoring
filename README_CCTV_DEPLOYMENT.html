@@ -4,20 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panduan Replikasi Project CCTV Monitoring</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #0d1117;
-            --text-color: #c9d1d9;
-            --heading-color: #58a6ff;
-            --accent-color: #1f6feb;
-            --border-color: #30363d;
-            --card-bg: #161b22;
-            --code-bg: #1f2428;
-            --alert-bg: rgba(31, 111, 235, 0.1);
+            --bg-color: #0b0f19;
+            --card-bg: #111827;
+            --border-color: #1f2937;
+            --text-color: #9ca3af;
+            --text-title: #f3f4f6;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --primary-glow: rgba(59, 130, 246, 0.15);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.15);
+            --error: #ef4444;
+            --code-bg: #1e293b;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Outfit', sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             line-height: 1.6;
@@ -26,84 +35,86 @@
         }
 
         .container {
-            max-width: 900px;
+            max-width: 1000px;
             margin: 0 auto;
-            padding: 40px 20px;
+            padding: 60px 20px;
         }
 
-        h1, h2, h3 {
-            color: var(--heading-color);
-            margin-top: 1.5em;
-            margin-bottom: 0.5em;
-            font-weight: 600;
+        header {
+            text-align: center;
+            margin-bottom: 50px;
         }
 
         h1 {
-            font-size: 2.2em;
-            border-bottom: 2px solid var(--border-color);
-            padding-bottom: 10px;
-            margin-top: 0;
+            font-size: 2.8em;
+            color: var(--text-title);
+            margin-bottom: 15px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #6b7280;
         }
 
         h2 {
-            font-size: 1.6em;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 8px;
+            font-size: 1.8em;
+            color: var(--text-title);
+            margin-top: 2em;
+            margin-bottom: 0.8em;
+            border-left: 4px solid var(--primary);
+            padding-left: 15px;
         }
 
         h3 {
             font-size: 1.3em;
-        }
-
-        a {
-            color: var(--accent-color);
-            text-decoration: none;
-        }
-
-        a:hover {
-            text-decoration: underline;
+            color: var(--text-title);
+            margin-top: 1.5em;
         }
 
         p, li {
-            font-size: 16px;
+            font-size: 1.05em;
         }
 
         ul, ol {
             padding-left: 25px;
-            margin-bottom: 1.5em;
         }
 
         li {
-            margin-bottom: 8px;
+            margin-bottom: 10px;
         }
 
         strong {
-            color: #fff;
+            color: var(--text-title);
+            font-weight: 600;
         }
 
         .card {
             background-color: var(--card-bg);
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 20px;
+            border-radius: 12px;
+            padding: 25px;
             margin-bottom: 30px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
         }
 
         code {
-            font-family: 'Courier New', Courier, monospace;
-            background-color: rgba(110, 118, 129, 0.4);
-            padding: 2px 6px;
-            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            background-color: var(--code-bg);
+            padding: 3px 6px;
+            border-radius: 6px;
             font-size: 0.9em;
-            color: #ff7b72;
+            color: #f43f5e;
         }
 
         pre {
-            background-color: var(--code-bg);
+            background-color: #0f172a;
             border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 15px;
+            border-radius: 12px;
+            padding: 20px;
             overflow-x: auto;
             margin: 1.5em 0;
         }
@@ -111,52 +122,127 @@
         pre code {
             background-color: transparent;
             padding: 0;
-            color: #e6edf3;
-            font-size: 14px;
-            line-height: 1.5;
+            color: #e2e8f0;
+            font-size: 0.95em;
+            line-height: 1.6;
         }
 
         .alert {
-            background-color: var(--alert-bg);
-            border-left: 4px solid var(--accent-color);
-            padding: 15px 20px;
-            border-radius: 4px;
-            margin: 20px 0;
+            background-color: var(--primary-glow);
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 25px 0;
+            color: #d1d5db;
+        }
+
+        .alert-success {
+            background-color: var(--success-glow);
+            border-left-color: var(--success);
+        }
+
+        .alert-warning {
+            background-color: var(--warning-glow);
+            border-left-color: var(--warning);
         }
 
         .alert strong {
-            color: var(--accent-color);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 5px;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+            color: var(--text-title);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+            font-size: 1em;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: #1f2937;
+            color: var(--text-title);
+            text-align: left;
+            padding: 15px;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
         }
 
         hr {
             border: 0;
             border-top: 1px solid var(--border-color);
-            margin: 40px 0;
+            margin: 50px 0;
         }
 
-        @media (max-width: 600px) {
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-success { background-color: var(--success-glow); color: var(--success); }
+        .badge-warning { background-color: var(--warning-glow); color: var(--warning); }
+        .badge-primary { background-color: var(--primary-glow); color: var(--primary); }
+
+        .diagram {
+            font-family: monospace;
+            background-color: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            color: #38bdf8;
+            overflow-x: auto;
+            white-space: pre;
+            margin: 20px 0;
+            line-line-height: 1.2;
+        }
+
+        @media (max-width: 768px) {
             .container {
-                padding: 20px 15px;
+                padding: 30px 15px;
             }
             h1 {
-                font-size: 1.8em;
+                font-size: 2em;
+            }
+            th, td {
+                padding: 10px;
             }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Panduan Replikasi Project CCTV Monitoring (Server &amp; Client)</h1>
+        <header>
+            <h1>Panduan Replikasi Project CCTV Monitoring</h1>
+            <p class="subtitle">Panduan Komprehensif Setup Server Streaming &amp; Web Client Dashboard</p>
+        </header>
         
-        <p>Dokumentasi ini menjelaskan langkah-langkah komprehensif untuk membangun ulang sistem pemantauan CCTV (Telaju Network Monitoring) dari awal, mulai dari penarikan stream CCTV di server (backend streaming) hingga pemasangan antarmuka web (client dashboard).</p>
-
         <div class="card">
-            <h2 style="margin-top: 0;">Arsitektur Sistem</h2>
-            <p>Untuk memastikan tayangan stabil dan tidak membebani PC klien, sistem ini menggunakan arsitektur berikut:</p>
+            <h2 style="margin-top: 0; border: none; padding-left: 0;">Arsitektur Sistem</h2>
+            <div class="diagram">
+┌─────────────┐     RTSP      ┌──────────────┐     RTMP       ┌──────────────┐     WebRTC     ┌──────────────┐
+│  DVR / NVR  │ ────────────► │   FFmpeg      │ ─────────────► │  MediaMTX    │ ─────────────► │   Browser    │
+│ (Sumber     │               │  (Docker)     │               │  (Docker)    │               │  (Web App)   │
+│  CCTV)      │               │ 1 per kamera  │               │  1 server    │               │              │
+└─────────────┘               └──────────────┘               └──────────────┘               └──────────────┘</div>
             <ol>
                 <li><strong>DVR/NVR (Sumber CCTV):</strong> Menghasilkan stream RTSP mentah (biasanya berformat H.265 atau H.264).</li>
                 <li><strong>FFmpeg (via Docker):</strong> Berjalan di latar belakang server untuk menarik (pull) stream RTSP dari DVR, melakukan penyesuaian stabilitas (transcode/copy), dan mendorongnya (push) ke server MediaMTX secara terus menerus (24/7).</li>
@@ -165,116 +251,311 @@
             </ol>
         </div>
 
-        <h2>Tahap 1: Persiapan Server Streaming (Ubuntu Server)</h2>
-        <p>Di tahap ini, kita menyiapkan engine pemrosesan video yang berjalan di server Ubuntu Anda (biasanya diletakkan satu jaringan dengan DVR).</p>
+        <h2>Quick Start (Deploy Cepat)</h2>
+        <p>Bagi yang ingin langsung deploy tanpa membaca detail, cukup jalankan 3 perintah ini di server:</p>
+        <pre><code># 1. Install dependencies web app
+cd /path/to/easyviewmonitoring
+npm install
 
-        <h3>1. Install &amp; Jalankan MediaMTX</h3>
-        <p>MediaMTX berfungsi sebagai jembatan pengubah protokol dari RTMP menjadi WebRTC/HLS.</p>
-        <ol>
-            <li>Download versi terbaru dari <a href="https://github.com/bluenviron/mediamtx/releases" target="_blank">repositori resmi MediaMTX GitHub</a>.</li>
-            <li>Ekstrak file dan jalankan binary <code>mediamtx</code> (disarankan dibuatkan service <code>systemd</code> agar otomatis menyala saat server reboot).</li>
-            <li><strong>Penting:</strong> Pastikan port berikut terbuka di Firewall (UFW) atau MikroTik Anda:
-                <ul>
-                    <li><code>1935</code> (Protokol RTMP - Digunakan untuk menerima video masuk dari FFmpeg)</li>
-                    <li><code>8888</code> / <code>8889</code> (WebRTC/HLS API - Digunakan oleh web client untuk menonton video)</li>
-                </ul>
-            </li>
-        </ol>
+# 2. Deploy streaming (interaktif — akan ditanya konfigurasi DVR &amp; jumlah kamera)
+bash scripts/deploy-streaming.sh
 
-        <h3>2. Konfigurasi FFmpeg (Menggunakan Docker)</h3>
-        <p>Kita menggunakan FFmpeg di dalam Docker agar rapi dan tidak mengotori sistem utama. Tugasnya menarik RTSP dan "melemparnya" ke MediaMTX.</p>
+# 3. Jalankan web app
+pm2 start server.js --name "cctv-web-client"</code></pre>
+        <p>Script <code>deploy-streaming.sh</code> akan secara <strong>interaktif</strong> menanyakan:</p>
         <ul>
-            <li>Pastikan Docker sudah terinstall: <code>sudo apt install docker.io</code></li>
-            <li>Buat satu container untuk setiap kamera. Contoh perintah untuk <strong>Kamera 1</strong>:</li>
+            <li>IP, username, &amp; password DVR Anda</li>
+            <li>Format RTSP sesuai merk DVR (Generic/Dahua/Hikvision/Custom)</li>
+            <li><strong>Berapa jumlah kamera</strong> yang ingin di-deploy</li>
+            <li>Nama stream untuk setiap kamera</li>
+        </ul>
+        <p>Lalu script secara otomatis membuat semua container Docker yang diperlukan.</p>
+
+        <hr>
+
+        <h2>Tahap 1: Persyaratan Sistem</h2>
+        <h3>Server</h3>
+        <ul>
+            <li><strong>OS:</strong> Ubuntu 20.04+ (atau distro Linux lainnya)</li>
+            <li><strong>Docker:</strong> Wajib terinstall (<code>sudo apt install docker.io</code>)</li>
+            <li><strong>Node.js:</strong> Versi 16+ (<code>sudo apt install nodejs npm</code> atau via NVM)</li>
+            <li><strong>Jaringan:</strong> Server harus satu jaringan dengan DVR/NVR, atau bisa mengakses RTSP DVR</li>
         </ul>
 
-<pre><code>docker run -d --network host --name stream-cam1 --restart unless-stopped jrottenberg/ffmpeg \
-  -stimeout 10000000 \
-  -rtsp_transport udp \
-  -thread_queue_size 1024 \
-  -i "rtsp://[USER_DVR]:[PASS_DVR]@[IP_DVR]:554/user=[USER]&password=[PASS]&channel=1&stream=1.sdp" \
-  -an \
-  -c:v libx264 -preset ultrafast -pix_fmt yuv420p -r 25 -g 50 \
-  -f flv "rtmp://127.0.0.1:1935/live/cam1"</code></pre>
+        <h3>Port yang Harus Terbuka (Firewall)</h3>
+        <pre><code>sudo ufw allow 1935/tcp    # RTMP (FFmpeg → MediaMTX)
+sudo ufw allow 8889/tcp    # WebRTC (Browser → MediaMTX)
+sudo ufw allow 8888/tcp    # HLS (Browser → MediaMTX)
+sudo ufw allow 3000/tcp    # Web App Node.js</code></pre>
 
+        <hr>
+
+        <h2>Tahap 2: Deploy Server Streaming (Otomatis &amp; Interaktif)</h2>
+        <h3>Cara 1: Setup Interaktif (Recommended untuk Server Baru)</h3>
+        <pre><code>bash scripts/deploy-streaming.sh</code></pre>
+        <p>Jika file <code>.env.streaming</code> belum ada, script akan otomatis masuk ke <strong>mode setup interaktif</strong>:</p>
+        <pre><code>═══ Setup Konfigurasi Streaming ═══
+
+── DVR / NVR ──
+  IP Address DVR [192.168.1.253]: 192.168.1.100
+  Port RTSP DVR [554]: 554
+  Username DVR [admin]: admin
+  Password DVR: ********
+
+── Format RTSP ──
+  1) Generic  2) Dahua  3) Hikvision  4) Custom
+  Pilihan [1]: 2
+
+── Kamera ──
+  Berapa jumlah kamera? [4]: 6
+
+  Kamera 1 - Channel DVR [1]: 1
+  Kamera 1 - Nama Stream [cam1]: cam1
+  Kamera 2 - Channel DVR [2]: 2
+  Kamera 2 - Nama Stream [cam2]: cam2
+  ... (otomatis sebanyak jumlah yang dimasukkan)
+
+Lanjutkan deploy? (y/n) [y]: y
+
+─── Step 1: MediaMTX Server ───
+  [OK] cctv-server-v2 berhasil berjalan!
+
+─── Step 2: FFmpeg Stream Cameras ───
+  [CAM 1] cam1 → [OK] Berhasil berjalan!
+  [CAM 2] cam2 → [OK] Berhasil berjalan!
+  ... dst
+
+Deployment selesai! 🎉</code></pre>
+        <p>Setelah setup, konfigurasi otomatis disimpan ke file <code>.env.streaming</code> sehingga deploy berikutnya tidak perlu menjawab pertanyaan lagi.</p>
+
+        <h3>Cara 2: Deploy Ulang (Force)</h3>
+        <pre><code>bash scripts/deploy-streaming.sh --force</code></pre>
+        <p>Menghapus semua container lama dan membuat ulang dari awal.</p>
+
+        <h3>Cara 3: Setup Ulang Konfigurasi</h3>
+        <pre><code>bash scripts/deploy-streaming.sh --setup</code></pre>
+        <p>Memaksa masuk ke mode setup interaktif meskipun <code>.env.streaming</code> sudah ada.</p>
+
+        <hr>
+
+        <h2>Tahap 3: Deploy Web Client (Aplikasi Node.js)</h2>
+        <h3>1. Instalasi</h3>
+        <pre><code># Upload folder source code ke server
+cd /www/wwwroot/home.telaju.com/  # atau path Anda
+npm install</code></pre>
+
+        <h3>2. Konfigurasi Environment</h3>
+        <pre><code>cp .env.example .env
+nano .env</code></pre>
+        <pre><code>PORT=3000
+DATA_FILE_PATH=data.json</code></pre>
+
+        <h3>3. Jalankan Aplikasi</h3>
+        <p><strong>Via aaPanel (Recommended):</strong></p>
+        <ul>
+            <li>Buka aaPanel → Website → Nodejs Project → Add Nodejs Project</li>
+            <li>Pilih folder project, pilih <code>server.js</code> sebagai entry point</li>
+        </ul>
+        <p><strong>Via PM2 (Manual):</strong></p>
+        <pre><code>sudo npm install -g pm2
+pm2 start server.js --name "cctv-web-client"
+pm2 save
+pm2 startup  # Agar otomatis start saat server reboot</code></pre>
+
+        <hr>
+
+        <h2>Tahap 4: Konfigurasi via Admin Panel</h2>
+        <ol>
+            <li>Buka browser: <code>http://[IP_SERVER]:3000/admin.html</code></li>
+            <li>Masukkan Admin Access Code (lihat <code>adminAccessCode</code> di <code>data.json</code>)</li>
+            <li>Pada bagian <strong>Global Settings</strong>, atur Base Stream URL:</li>
+        </ol>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Field</th>
+                    <th>Nilai</th>
+                    <th>Keterangan</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Base Stream URL (Local)</strong></td>
+                    <td><code>http://192.168.x.x:8889/</code></td>
+                    <td>IP Lokal server MediaMTX</td>
+                </tr>
+                <tr>
+                    <td><strong>Base Stream URL (Public)</strong></td>
+                    <td><code>https://stream.domain.com/</code></td>
+                    <td>Untuk akses dari internet</td>
+                </tr>
+                <tr>
+                    <td><strong>Base Stream URL (VPN)</strong></td>
+                    <td><code>http://10.8.0.x:8889/</code></td>
+                    <td>Untuk akses via VPN</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <ol start="4">
+            <li>Pada bagian <strong>Cameras Configuration</strong>:
+                <ul>
+                    <li><strong>Stream CID:</strong> Isi dengan nama stream yang sama dengan di <code>.env.streaming</code> (misal: <code>cam1</code>)</li>
+                    <li>Sistem otomatis menggabungkan: <code>Base URL + CID</code> → <code>http://192.168.x.x:8889/cam1</code></li>
+                </ul>
+            </li>
+            <li>Klik <strong>Save Settings</strong> dan <strong>Save Cameras</strong></li>
+        </ol>
+
+        <hr>
+
+        <h2>Tahap 5: Manajemen Harian</h2>
+        <p>Script <code>manage-streams.sh</code> menyediakan perintah untuk operasi sehari-hari:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Perintah</th>
+                    <th>Fungsi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh status</code></td>
+                    <td>Lihat status semua container</td>
+                </tr>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh restart</code></td>
+                    <td>Restart semua stream</td>
+                </tr>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh stop</code></td>
+                    <td>Hentikan semua stream</td>
+                </tr>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh start</code></td>
+                    <td>Jalankan semua stream</td>
+                </tr>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh logs cam1</code></td>
+                    <td>Lihat log kamera tertentu</td>
+                </tr>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh logs mediamtx</code></td>
+                    <td>Lihat log MediaMTX</td>
+                </tr>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh cleanup</code></td>
+                    <td>Hapus semua container (hati-hati!)</td>
+                </tr>
+                <tr>
+                    <td><code>bash scripts/manage-streams.sh info</code></td>
+                    <td>Tampilkan konfigurasi saat ini</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <hr>
+
+        <h2>Tahap 6: Auto-Recovery (Watchdog)</h2>
+        <p>Pasang watchdog agar stream otomatis pulih saat jaringan gangguan atau container crash:</p>
+        <pre><code>crontab -e</code></pre>
+        <p>Tambahkan baris ini:</p>
+        <pre><code>* * * * * /bin/bash /www/wwwroot/home.telaju.com/scripts/watchdog-streaming.sh &gt;&gt; /var/log/cctv-watchdog.log 2&gt;&amp;1</code></pre>
+        
         <div class="alert">
             <strong>📝 Note</strong>
-            Pada perintah di atas, sesuaikan link <code>-i</code> dengan format RTSP DVR Anda. Bagian akhir URL <code>-f flv "rtmp://127.0.0.1:1935/live/cam1"</code> menandakan bahwa stream ini diberi ID (Path) bernama <code>live/cam1</code>. ID ini harus diingat untuk dikonfigurasi di Web Client nanti.
-        </div>
-
-        <hr>
-
-        <h2>Tahap 2: Persiapan Web Client (Aplikasi Node.js)</h2>
-        <p>Tahap ini adalah memasang aplikasi dashboard (kode sumber yang saat ini sedang kita kembangkan). Aplikasi ini bisa diinstal di server yang sama dengan MediaMTX, ataupun di server Cloud terpisah.</p>
-
-        <h3>1. Persyaratan Sistem</h3>
-        <ul>
-            <li>Node.js (direkomendasikan versi 16 ke atas)</li>
-            <li>NPM (Node Package Manager)</li>
-        </ul>
-
-        <h3>2. Instalasi Aplikasi</h3>
-        <ol>
-            <li>Upload folder source code project ini ke server Anda.</li>
-            <li>Buka terminal, masuk ke folder project tersebut, dan install semua library:
-                <pre><code>npm install</code></pre>
-            </li>
-            <li>(Opsional) Jika ingin mengubah port atau letak database, buat file <code>.env</code> di folder root:
-                <pre><code>PORT=3000
-DATA_FILE_PATH=data.json</code></pre>
-            </li>
-            <li>Jalankan aplikasi menggunakan PM2 agar web terus hidup meskipun terminal ditutup:
-                <pre><code>sudo npm install -g pm2
-pm2 start server.js --name "cctv-web-client"
-pm2 save</code></pre>
-            </li>
-        </ol>
-
-        <hr>
-
-        <h2>Tahap 3: Konfigurasi via Admin Panel</h2>
-        <p>Setelah aplikasi Node.js berjalan, Anda harus menghubungkannya ke MediaMTX agar video bisa muncul di layar.</p>
-
-        <ol>
-            <li>Buka browser dan akses URL Admin Web Client: <code>http://[IP_SERVER_NODEJS]:3000/admin.html</code></li>
-            <li>Masukkan Admin Access Code (Default: <code>admin</code> atau sesuai settingan <code>adminAccessCode</code> di <code>data.json</code>).</li>
-            <li>Pada bagian <strong>Global Settings</strong>, atur Base Stream URL yang mengarah ke IP Server MediaMTX Anda. Karena kita sudah mensupport multi-environment, isilah:
-                <ul>
-                    <li><strong>Base Stream URL (Local):</strong> <code>http://192.168.x.x:8889/</code> <em>(Gunakan IP Lokal server MediaMTX)</em></li>
-                    <li><strong>Base Stream URL (Public):</strong> <code>http://IP_PUBLIK_ATAU_DOMAIN:8889/</code> <em>(Jika diakses dari internet)</em></li>
-                    <li><strong>Base Stream URL (VPN):</strong> <code>http://10.8.0.x:8889/</code> <em>(Jika menggunakan jaringan VPN)</em></li>
-                </ul>
-            </li>
-            <li>Gulir ke bawah pada bagian <strong>Cameras Configuration</strong>.
-                <ul>
-                    <li>Tambahkan Kamera Baru.</li>
-                    <li><strong>Camera Name:</strong> Bebas (misalnya: CAM 1 - PARKIR)</li>
-                    <li><strong>Stream ID:</strong> Isi dengan path ID yang kita buat di FFmpeg tadi, yaitu <code>live/cam1</code>.<br>
-                    <em>(Sistem web akan secara otomatis menggabungkan Base URL dan Stream ID menjadi <code>http://192.168.x.x:8889/live/cam1</code> saat diputar).</em></li>
-                </ul>
-            </li>
-            <li>Klik tombol <strong>Save Settings</strong> dan <strong>Save Cameras</strong>.</li>
-        </ol>
-
-        <hr>
-
-        <h2>Tahap 4: Pengujian &amp; Troubleshooting (Testing)</h2>
-        <ol>
-            <li>Buka halaman utama aplikasi pemantau: <code>http://[IP_SERVER_NODEJS]:3000/</code></li>
-            <li>Masukkan Kode Akses masuk (Default: <code>zxcv</code>).</li>
-            <li>Di kanan atas header (di sebelah logo bahasa), pastikan untuk memilih <strong>Environment Jaringan (🌐)</strong> yang sesuai dengan koneksi internet Anda saat ini (Local/Public/VPN).</li>
-            <li>Klik Play (▶️) pada kamera untuk memulai stream.</li>
-        </ol>
-
-        <div class="alert" style="background-color: rgba(46, 160, 67, 0.1); border-color: #2ea043;">
-            <strong style="color: #2ea043;">💡 Kendala Umum &amp; Solusi</strong>
+            Watchdog berjalan setiap menit dan otomatis:
             <ul>
-                <li><strong>Video hanya muter (Loading terus):</strong> Cek apakah proses stream FFmpeg di server macet dengan perintah <code>docker logs -f stream-cam1</code>. Jika diam saja, matikan lalu nyalakan ulang DVR Anda.</li>
-                <li><strong>MediaMTX menolak koneksi (Connection Refused):</strong> Pastikan port <code>8888</code> / <code>8889</code> di server Ubuntu Anda terbuka (Cek aturan ufw atau firewall MikroTik).</li>
-                <li><strong>Gagal Login (Kode Akses Salah):</strong> Cek file <code>data.json</code> di server Node.js dan lihat value dari <code>"accessCode"</code>.</li>
+                <li>Mendeteksi jaringan yang baru pulih → restart semua container</li>
+                <li>Mendeteksi container yang mati/crash → restart otomatis</li>
             </ul>
         </div>
-        
+
+        <hr>
+
+        <h2>Troubleshooting</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Gejala</th>
+                    <th>Penyebab</th>
+                    <th>Solusi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>"Stream not found"</strong></td>
+                    <td>FFmpeg container belum jalan</td>
+                    <td><code>bash scripts/manage-streams.sh status</code> lalu <code>bash scripts/deploy-streaming.sh</code></td>
+                </tr>
+                <tr>
+                    <td><strong>"502 Bad Gateway" (Cloudflare)</strong></td>
+                    <td>MediaMTX mati/crash</td>
+                    <td><code>docker logs cctv-server-v2</code> lalu <code>bash scripts/manage-streams.sh restart</code></td>
+                </tr>
+                <tr>
+                    <td><strong>MediaMTX crash loop (Restarting)</strong></td>
+                    <td><code>sourceOnDemand</code> di config</td>
+                    <td><strong>JANGAN</strong> tambahkan <code>sourceOnDemand</code> di mode publisher!</td>
+                </tr>
+                <tr>
+                    <td><strong>2 MediaMTX tidak bisa jalan bareng</strong></td>
+                    <td>Port bentrok (8889, 1935)</td>
+                    <td>Hanya boleh 1 MediaMTX per server dengan <code>--network host</code></td>
+                </tr>
+                <tr>
+                    <td><strong>FFmpeg crash: "Unrecognized option 'stimeout'"</strong></td>
+                    <td>FFmpeg 8.0 menghapus opsi lama</td>
+                    <td>Gunakan <code>-timeout</code> (script sudah otomatis)</td>
+                </tr>
+                <tr>
+                    <td><strong>Video loading terus / buffering</strong></td>
+                    <td>FFmpeg macet atau DVR lambat</td>
+                    <td><code>docker restart stream-cam1</code> atau restart DVR</td>
+                </tr>
+                <tr>
+                    <td><strong>"Connection Refused" (lokal)</strong></td>
+                    <td>Port 8889 tidak terbuka</td>
+                    <td><code>sudo ufw allow 8889/tcp</code></td>
+                </tr>
+                <tr>
+                    <td><strong>Kamera mati-hidup bergantian</strong></td>
+                    <td>FFmpeg timeout / jaringan tidak stabil</td>
+                    <td>Pasang watchdog (Tahap 6)</td>
+                </tr>
+                <tr>
+                    <td><strong>Login/Daftar tidak bisa di web</strong></td>
+                    <td>Permission <code>data.json</code></td>
+                    <td><code>chown www:www data.json</code> di server</td>
+                </tr>
+                <tr>
+                    <td><strong>Tombol tidak merespon di web</strong></td>
+                    <td>JavaScript error / cache browser</td>
+                    <td>Buka via Incognito atau hard refresh (Ctrl+Shift+R)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <hr>
+
+        <h2>Struktur File Project</h2>
+        <pre><code>easyviewmonitoring/
+├── .env.example                    # Template konfigurasi web app
+├── .env                            # Konfigurasi web app aktif (JANGAN COMMIT)
+├── .env.streaming.example          # Template konfigurasi streaming (DI-COMMIT)
+├── .env.streaming                  # Konfigurasi streaming aktif (JANGAN COMMIT)
+├── .gitignore                      # Daftar file yang tidak di-commit
+├── server.js                       # Server Node.js (web app)
+├── data.json                       # Database (users, cameras, settings)
+├── mediamtx.yml                    # Referensi konfigurasi MediaMTX
+├── package.json                    # Dependencies Node.js
+├── README_CCTV_DEPLOYMENT.md       # Dokumentasi Markdown
+├── README_CCTV_DEPLOYMENT.html     # Dokumentasi HTML ini
+├── public/
+│   ├── index.html                  # Halaman utama CCTV monitoring
+│   ├── admin.html                  # Halaman admin panel</code></pre>
     </div>
 </body>
 </html>

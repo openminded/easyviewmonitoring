@@ -1409,7 +1409,7 @@
             <div class="login-header">
                 <div class="login-logo">TLJ</div>
                 <h2 class="login-title" data-i18n="login_title">Secure Access</h2>
-                <p class="login-subtitle" data-i18n="login_subtitle">Masukkan kode akses untuk melanjutkan</p>
+                <p class="login-subtitle" data-i18n="login_subtitle">Masukkan Nomor HP dan Password</p>
             </div>
             
             <!-- LOGIN FORM -->
@@ -1429,7 +1429,7 @@
                 </div>
                 
                 <button type="submit" class="login-btn" id="loginBtn" data-i18n="login_btn_text">🔓 MASUK</button>
-                <a class="auth-toggle-link" id="registerToggleLink" onclick="switchAuth('register')" data-i18n="no_account">Belum punya akun? Daftar disini</a>
+                <a class="auth-toggle-link" id="registerToggleLink" onclick="switchAuth('register')" style="cursor: pointer; display: block; text-align: center; margin-top: 15px; color: #58a6ff; text-decoration: underline; font-size: 13px;" data-i18n="no_account">Belum punya akun? Daftar disini</a>
                 
                 <div class="error-message" id="loginErrorMsg">
                     <span>⚠️</span>
@@ -1490,7 +1490,7 @@
                 </div>
                 
                 <button type="submit" class="login-btn" id="regBtn" data-i18n="register_btn_text">📝 DAFTAR</button>
-                <a class="auth-toggle-link" onclick="switchAuth('login')" data-i18n="has_account">Sudah punya akun? Masuk disini</a>
+                <a class="auth-toggle-link" onclick="switchAuth('login')" style="cursor: pointer; display: block; text-align: center; margin-top: 15px; color: #58a6ff; text-decoration: underline; font-size: 13px;" data-i18n="has_account">Sudah punya akun? Masuk disini</a>
                 
                 <div class="error-message" id="regErrorMsg">
                     <span>⚠️</span>
@@ -1834,31 +1834,66 @@
                     document.getElementById('registerForm').style.display = 'none';
                     const rl = document.getElementById('registerToggleLink'); if (rl) rl.style.display = 'none';
                     const ll = document.getElementById('loginToggleLink'); if (ll) ll.style.display = 'none';
+                    
+                    // Update header login
+                    document.querySelector('.login-title').textContent = '⚠️ Akses Terbatas';
+                    document.querySelector('.login-subtitle').textContent = 'Jaringan Publik Dinonaktifkan';
+
                     const errorDiv = document.createElement('div');
-                    errorDiv.style.color = '#f85149';
-                    errorDiv.style.marginTop = '20px';
-                    errorDiv.style.padding = '15px';
-                    errorDiv.style.background = 'rgba(248, 81, 73, 0.1)';
-                    errorDiv.style.border = '1px solid #f85149';
-                    errorDiv.style.borderRadius = '8px';
-                    errorDiv.style.fontWeight = 'bold';
-                    errorDiv.textContent = data.settings.publicAccessMsg || 'Anda hanya bisa akses dengan jaringan wifi langsat hulu';
-                    document.querySelector('.login-box').appendChild(errorDiv);
+                    errorDiv.className = 'network-error-card';
+                    errorDiv.style.cssText = `
+                        margin-top: 20px;
+                        padding: 20px;
+                        background: rgba(245, 158, 11, 0.15);
+                        border: 1px solid rgba(245, 158, 11, 0.3);
+                        border-radius: 12px;
+                        color: #f3f4f6;
+                        text-align: left;
+                        font-family: inherit;
+                    `;
+                    
+                    const localIp = window.localAppIp || 'http://192.168.27.200:5100';
+                    errorDiv.innerHTML = `
+                        <div style="font-weight: 600; color: #f59e0b; margin-bottom: 12px; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+                            📶 Wajib Menggunakan Wi-Fi Lokal
+                        </div>
+                        <p style="margin: 0 0 15px 0; font-size: 13px; line-height: 1.5; color: #9ca3af;">
+                            ${data.settings.publicAccessMsg || 'Anda hanya bisa mengakses sistem monitoring ini melalui jaringan Wi-Fi lokal.'}
+                        </p>
+                        <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; font-size: 12px; border: 1px solid #1f2937; margin-bottom: 15px; line-height: 1.6;">
+                            <b style="color: #fff; display: block; margin-bottom: 6px;">Panduan Akses:</b>
+                            1. Hubungkan HP/Laptop Anda ke Wi-Fi <b>Langsat Hulu</b>.<br>
+                            2. Buka browser dan akses alamat lokal:<br>
+                            <a href="${localIp}" style="color: #58a6ff; text-decoration: underline; font-weight: 500; word-break: break-all; display: inline-block; margin-top: 4px;">${localIp}</a>
+                        </div>
+                        <a href="${localIp}" style="display: block; text-align: center; background: #1f6feb; color: #fff; padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; text-decoration: none; transition: background 0.2s;">
+                            Buka Jaringan Lokal
+                        </a>
+                    `;
+                    document.querySelector('.login-container').appendChild(errorDiv);
                 } else if (isLocalHost && !enableLocalAccess) {
                     document.getElementById('loginForm').style.display = 'none';
                     document.getElementById('registerForm').style.display = 'none';
                     const rl = document.getElementById('registerToggleLink'); if (rl) rl.style.display = 'none';
                     const ll = document.getElementById('loginToggleLink'); if (ll) ll.style.display = 'none';
+                    
+                    document.querySelector('.login-title').textContent = '⚠️ Akses Lokal Dinonaktifkan';
+                    document.querySelector('.login-subtitle').textContent = 'Gunakan Jalur Publik';
+
                     const errorDiv = document.createElement('div');
-                    errorDiv.style.color = '#f85149';
-                    errorDiv.style.marginTop = '20px';
-                    errorDiv.style.padding = '15px';
-                    errorDiv.style.background = 'rgba(248, 81, 73, 0.1)';
-                    errorDiv.style.border = '1px solid #f85149';
-                    errorDiv.style.borderRadius = '8px';
-                    errorDiv.style.fontWeight = 'bold';
+                    errorDiv.style.cssText = `
+                        margin-top: 20px;
+                        padding: 15px;
+                        background: rgba(248, 81, 73, 0.1);
+                        border: 1px solid #f85149;
+                        border-radius: 8px;
+                        color: #f85149;
+                        font-weight: bold;
+                        text-align: center;
+                        font-size: 14px;
+                    `;
                     errorDiv.textContent = data.settings.localAccessMsg || 'Akses lokal dinonaktifkan.';
-                    document.querySelector('.login-box').appendChild(errorDiv);
+                    document.querySelector('.login-container').appendChild(errorDiv);
                 }
                 
                 window.hideRegistrationActive = !!data.settings.hideRegistration;
@@ -1899,6 +1934,9 @@
                 renderCameraGrid(data.cameras || []);
                 renderUmkmGrid(data.umkms || []);
                 renderSponsorBanners(data.banners || []);
+                
+                // Pengecekan session setelah grid kamera di-render untuk menghindari balapan (race condition)
+                checkActiveSession();
             } catch (err) {
                 console.error("Failed to load config", err);
             }
@@ -2521,17 +2559,6 @@
 
                 const cid = atob(card.dataset.cid);
                 
-                const playStream = () => {
-                    iframe.src = baseStreamUrl + cid;
-                    delete container.dataset.delayTimeout;
-                };
-
-                if (window.videoDelayEnabled && window.videoDelaySeconds > 0) {
-                    container.dataset.delayTimeout = setTimeout(playStream, window.videoDelaySeconds * 1000);
-                } else {
-                    playStream();
-                }
-
                 iframe.onload = () => {
                     setTimeout(() => {
                         container.classList.remove('paused', 'loading');
@@ -2551,6 +2578,17 @@
                         button.style.visibility = '';
                     }, 500);
                 };
+
+                const playStream = () => {
+                    iframe.src = baseStreamUrl + cid;
+                    delete container.dataset.delayTimeout;
+                };
+
+                if (window.videoDelayEnabled && window.videoDelaySeconds > 0) {
+                    container.dataset.delayTimeout = setTimeout(playStream, window.videoDelaySeconds * 1000);
+                } else {
+                    playStream();
+                }
 
                 iframe.onerror = () => {
                     spinner.classList.remove('active');
@@ -2576,9 +2614,10 @@
                 delete container.dataset.delayTimeout;
             }
 
-            // Reset onload handler first to prevent about:blank load triggering it
-            iframe.onload = null;
-            iframe.src = 'about:blank';
+            // Recreate iframe to prevent browser cache bugs when playing again
+            const newIframe = document.createElement('iframe');
+            newIframe.setAttribute('allowfullscreen', '');
+            iframe.parentNode.replaceChild(newIframe, iframe);
             
             container.classList.remove('playing', 'loading');
             container.classList.add('paused');
@@ -2634,13 +2673,15 @@
         changeLanguage(currentLanguage);
 
         // Check active session
-        try {
-            const savedUser = sessionStorage.getItem('noc_user');
-            if (savedUser) {
-                currentUser = JSON.parse(savedUser);
-                grantAccess(true);
-            }
-        } catch(e) {}
+        function checkActiveSession() {
+            try {
+                const savedUser = sessionStorage.getItem('noc_user');
+                if (savedUser) {
+                    currentUser = JSON.parse(savedUser);
+                    grantAccess(true);
+                }
+            } catch(e) {}
+        }
 
         function switchAuth(mode) {
             if (mode === 'register' && window.hideRegistrationActive) {
